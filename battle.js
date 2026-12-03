@@ -1137,7 +1137,11 @@ class DesertBattleEngine {
           this.meta.save();
         }
         if (this.onToast) {
-          this.onToast(`[Chiến Công] Tiêu diệt Boss ${curStage.name}! Nhận +${bossGems} Kim Cương & +150 Điểm Mùa!`);
+          const bossDispName = typeof t === 'function' ? t(`boss.${curStage.id}.name`, curStage.name) : curStage.name;
+          const bossMsg = typeof t === 'function'
+            ? t('toast.boss_slain_reward', `Slain Boss ${bossDispName}! +${bossGems} Gems & +150 Season Pts!`, { name: bossDispName, gems: bossGems, pts: 150 })
+            : `Slain Boss ${bossDispName}! +${bossGems} Gems & +150 Season Pts!`;
+          this.onToast(bossMsg);
         }
       }
 
@@ -1194,7 +1198,7 @@ class DesertBattleEngine {
         this.damageTexts.push({
           x: this.width / 2,
           y: (this.height * 0.42) - 14,
-          text: `RÀO CHẮN ĐÃ HỒI PHỤC!`,
+          text: typeof t === 'function' ? t('combat.barrier_rebuilt', 'BARRIER REBUILT!') : 'BARRIER REBUILT!',
           color: '#38bdf8',
           life: 1.3,
           maxLife: 1.3
@@ -1359,7 +1363,7 @@ class DesertBattleEngine {
           this.damageTexts.push({
             x: activeBoss.x,
             y: activeBoss.y - 28,
-            text: `🚨 TRIỆU HỒI ${countToSpawn} QUÁI!`,
+            text: typeof t === 'function' ? t('combat.summon_minions', `SUMMONED ${countToSpawn} BEASTS!`, { n: countToSpawn }) : `SUMMONED ${countToSpawn} BEASTS!`,
             isCrit: false,
             isDodge: false,
             life: 1.2,
@@ -1457,7 +1461,7 @@ class DesertBattleEngine {
             this.damageTexts.push({
               x: this.width / 2,
               y: barrierY - 14,
-              text: `💥 RÀO CHẮN BỊ VỠ! (Hồi sau ${Math.round(this.barrierRechargeTime)}s)`,
+              text: typeof t === 'function' ? t('combat.barrier_broken_popup', `BARRIER BROKEN! (${Math.round(this.barrierRechargeTime)}s)`, { s: Math.round(this.barrierRechargeTime) }) : `BARRIER BROKEN! (${Math.round(this.barrierRechargeTime)}s)`,
               color: '#ef4444',
               life: 1.6,
               maxLife: 1.6

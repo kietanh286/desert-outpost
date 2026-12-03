@@ -1130,14 +1130,33 @@
     ctx.restore();
   }
 
+  function getBossImage(bossId) {
+    if (!bossId || typeof Image === 'undefined') return null;
+    if (gearImgCache.has('boss_' + bossId)) return gearImgCache.get('boss_' + bossId);
+    const img = new Image();
+    img.src = `assets/bosses/${bossId}.png`;
+    gearImgCache.set('boss_' + bossId, img);
+    return img;
+  }
+
   function drawBossGraphic(ctx, bossId, x, y, r, gameTime, isLocked = false) {
     ctx.save();
     ctx.translate(x, y);
     if (isLocked) {
-      ctx.filter = 'brightness(0.18) drop-shadow(0 0 8px #9333ea)';
+      ctx.filter = 'brightness(0.10) drop-shadow(0 0 8px #a855f7)';
     }
     const hover = Math.sin(gameTime * 3.5) * 3;
     ctx.translate(0, hover);
+
+    const bossSpr = getBossImage(bossId);
+    if (bossSpr && bossSpr.complete && bossSpr.naturalWidth > 0) {
+      ctx.imageSmoothingEnabled = false;
+      const sz = r * 2.15;
+      ctx.drawImage(bossSpr, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+      return;
+    }
+
     const s = r / 42;
     ctx.scale(s, s);
 

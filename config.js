@@ -868,11 +868,12 @@ const WEAPON_PROGRESSION = {
     },
     getStats: (lvl) => {
       const buff = 12 + (lvl - 1) * 5;
+      const isEn = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'en') === 'en';
       return {
         val1: `+${buff}% ATK`,
         diff1: `5%`,
-        val2: `1 Ô Kề`,
-        diff2: `+Uy Lực`
+        val2: isEn ? `1 Adj. Slot` : `1 Ô Kề`,
+        diff2: isEn ? `+Power` : `+Uy Lực`
       };
     }
   },

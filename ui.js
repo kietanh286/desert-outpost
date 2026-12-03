@@ -365,17 +365,19 @@ class AppController {
     const curIcon = document.getElementById('hud-currency-icon');
     const cashVal = document.getElementById('player-cash');
 
+    const lobbyCashTip = typeof t === 'function' ? t('hud.tip_lobby_cash', 'Mafia Gold (Lobby upgrades & chests)') : 'Mafia Gold (Lobby upgrades & chests)';
+    const runCashTip = typeof t === 'function' ? t('hud.tip_run_cash', 'Match Cash ($) - Roll shop & stash slots') : 'Match Cash ($) - Roll shop & stash slots';
     if (viewName === 'lobby') {
       this.isAdjustingMidWave = false;
       this.viewLobby.classList.add('active');
       if (curIcon) {
         curIcon.src = 'assets/icons/gold_coin.png';
         curIcon.alt = 'Coin';
-        curIcon.title = 'Coin / Vàng Mafia ngoài sảnh';
+        curIcon.title = lobbyCashTip;
       }
       if (cashVal) {
         cashVal.textContent = this.meta.cash;
-        cashVal.title = 'Coin / Vàng Mafia';
+        cashVal.title = lobbyCashTip;
       }
       this.renderLobby();
     } else if (viewName === 'backpack') {
@@ -383,11 +385,11 @@ class AppController {
       if (curIcon) {
         curIcon.src = 'assets/icons/pixel_cash.png';
         curIcon.alt = 'Money';
-        curIcon.title = 'Money trong ván ($) - Dùng Roll trang bị & mở ô dự bị';
+        curIcon.title = runCashTip;
       }
       if (cashVal) {
         cashVal.textContent = `${this.run.runCash} $`;
-        cashVal.title = 'Money trong ván ($)';
+        cashVal.title = runCashTip;
       }
       this.renderBackpack();
       this.updateBackpackUI();
@@ -395,11 +397,11 @@ class AppController {
       if (curIcon) {
         curIcon.src = 'assets/icons/pixel_cash.png';
         curIcon.alt = 'Money';
-        curIcon.title = 'Money trong ván ($)';
+        curIcon.title = runCashTip;
       }
       if (cashVal) {
         cashVal.textContent = `${this.run.runCash} $`;
-        cashVal.title = 'Money trong ván ($)';
+        cashVal.title = runCashTip;
       }
       // FIX LỖI GHOST BOSS BAR: Luôn ẩn boss bar trước khi vào battle để tránh hiển thị boss wave cũ
       if (raidBar) raidBar.classList.add('hidden');
@@ -806,10 +808,10 @@ class AppController {
       if (traitCardEl) traitCardEl.classList.remove('is-locked');
 
       if (this.giantBossAvatarWrapper) {
-        const bossImgUrl = typeof OutpostSprites !== 'undefined' ? OutpostSprites.renderBossShowcaseDataURL(stage.id, false) : '';
+        const bossImgPath = `assets/bosses/${stage.id}.png`;
         this.giantBossAvatarWrapper.innerHTML = `
-          <div class="pixel-boss-showcase">
-            <img src="${bossImgUrl}" alt="${bossName}" class="giant-pixel-boss-img">
+          <div class="pixel-boss-showcase boss-pedestal">
+            <img src="${bossImgPath}" alt="${bossName}" class="giant-pixel-boss-img boss-pixel-img" onerror="this.onerror=null;if(typeof OutpostSprites!=='undefined'){this.src=OutpostSprites.renderBossShowcaseDataURL('${stage.id}',false);}">
           </div>
         `;
       }
@@ -825,7 +827,7 @@ class AppController {
       if (subEl) {
         subEl.textContent = typeof t === 'function' ? t('lobby.deploy_sub', `Vượt ${stage.totalWaves} Waves & Diệt Boss (Tốn 5 Năng Lượng)`, { waves: stage.totalWaves }) : `Vượt ${stage.totalWaves} Waves & Diệt Boss (Tốn 5 Năng Lượng)`;
       }
-      if (iconEl) iconEl.textContent = '⚔️';
+      if (iconEl) iconEl.classList.add('hidden');
     } else {
       if (this.bossSubtitleTag) {
         this.bossSubtitleTag.textContent = typeof t === 'function' ? t('lobby.stage_locked_tag', `MÀN ${stageNum} / 5 • VÙNG ĐẤT BÍ ẨN 🔒`, { stage: stageNum }) : `MÀN ${stageNum} / 5 • VÙNG ĐẤT BÍ ẨN 🔒`;
@@ -842,10 +844,10 @@ class AppController {
       if (traitCardEl) traitCardEl.classList.add('is-locked');
 
       if (this.giantBossAvatarWrapper) {
-        const lockedImgUrl = typeof OutpostSprites !== 'undefined' ? OutpostSprites.renderBossShowcaseDataURL(stage.id, true) : '';
+        const bossImgPath = `assets/bosses/${stage.id}.png`;
         this.giantBossAvatarWrapper.innerHTML = `
-          <div class="pixel-boss-showcase locked-silhouette">
-            <img src="${lockedImgUrl}" alt="Locked Boss" class="giant-pixel-boss-img">
+          <div class="pixel-boss-showcase boss-pedestal locked-silhouette">
+            <img src="${bossImgPath}" alt="Locked Boss" class="giant-pixel-boss-img boss-pixel-img is-locked" onerror="this.onerror=null;if(typeof OutpostSprites!=='undefined'){this.src=OutpostSprites.renderBossShowcaseDataURL('${stage.id}',true);}">
           </div>
         `;
       }
@@ -854,6 +856,7 @@ class AppController {
         btnEnter.disabled = true;
         btnEnter.classList.add('stage-locked-btn');
       }
+      if (iconEl) iconEl.classList.add('hidden');
       if (titleEl) titleEl.textContent = typeof t === 'function' ? t('lobby.btn_battle_locked', 'CHƯA MỞ KHÓA') : `🔒 MÀN ${stageNum} ĐANG BỊ KHÓA`;
       if (subEl) subEl.textContent = typeof t === 'function' ? t('lobby.stage_unlock_req', `Cần hạ Boss Màn ${stageNum - 1} trước`, { prev: stageNum - 1 }) : `Hãy tiêu diệt Trùm Màn ${stageNum - 1} để mở khóa`;
       if (iconEl) iconEl.textContent = '🔒';
@@ -897,7 +900,7 @@ class AppController {
       emptyEl.className = 'll-icon-item';
       emptyEl.style.borderStyle = 'dashed';
       emptyEl.style.opacity = '0.5';
-      emptyEl.title = 'Ô trống - Nhấn để chọn thêm trang bị';
+      emptyEl.title = typeof t === 'function' ? t('lobby.empty_slot_title', 'Empty Slot - Tap to select gear') : 'Empty Slot - Tap to select gear';
       emptyEl.innerHTML = `<span style="font-size:12px;color:#64748b;">+</span>`;
       emptyEl.onclick = () => {
         const equipTabBtn = document.querySelector('.nav-tab-btn[data-tab="arsenal"]');
@@ -990,7 +993,7 @@ class AppController {
     if (!this.arsenalDetailedList) return;
     this.arsenalDetailedList.innerHTML = '';
 
-    const langKey = (typeof currentLang !== 'undefined' && currentLang === 'en') ? 'en' : 'vi';
+    const langKey = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : (typeof currentLang !== 'undefined' ? currentLang : 'en')) === 'en' ? 'en' : 'vi';
     const allGearTypes = Object.keys(ADMIN_GEAR_CONFIG);
     
     allGearTypes.forEach(tId => {
@@ -2593,7 +2596,8 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           ${tierStr}${countStr}
         </div>
       `;
-      slot.title = `${cfg ? cfg.name : g.type} (${g.count} cái, ★${g.maxTier})`;
+      const dispGearName = typeof t === 'function' ? t('gear.' + g.type + '.name', cfg ? cfg.name : g.type) : (cfg ? cfg.name : g.type);
+      slot.title = `${dispGearName} (x${g.count}, ★${g.maxTier})`;
       rack.appendChild(slot);
     });
   }
@@ -2690,14 +2694,19 @@ badges += `<span class="p-chip-dmg" style="color:#f59e0b;background:rgba(245,158
 if (barrierCount > 1) badges += `<span class="p-chip-sub" style="color:#fbbf24;">${totalStackLabel}: -${totalSlow}%</span>`;
           } else if (cfg.category === 'support') {
             if (item.type === 'radar_beacon') {
-              const axisTxt = (item.w || 1) > (item.h || 2) ? 'Row' : 'Col';
+              const axisKey = (item.w || 1) > (item.h || 2) ? 'stat.axis_row' : 'stat.axis_col';
+              const axisTxt = typeof t === 'function' ? t(axisKey, (item.w || 1) > (item.h || 2) ? 'Row' : 'Col') : ((item.w || 1) > (item.h || 2) ? 'Row' : 'Col');
+              const radarBonusTxt = typeof t === 'function' ? t('stat.radar_bonus', '+1 Pierce/Bounce') : '+1 Pierce/Bounce';
               badges += `<span class="p-chip-dmg" style="color:#06b6d4;background:rgba(6,182,212,0.15);">+20% AoE (${axisTxt})</span>`;
-              badges += `<span class="p-chip-sub">+1 Pierce/Bounce</span>`;
+              badges += `<span class="p-chip-sub">${radarBonusTxt}</span>`;
             } else if (item.type === 'overload_core') {
-              badges += `<span class="p-chip-dmg" style="color:#f43f5e;background:rgba(244,63,94,0.15);">+40% Rate</span>`;
-              badges += `<span class="p-chip-sub">10th EMP</span>`;
+              const ovRateTxt = typeof t === 'function' ? t('stat.overload_rate', '+40% Rate') : '+40% Rate';
+              const ovEmpTxt = typeof t === 'function' ? t('stat.overload_emp', '10th EMP') : '10th EMP';
+              badges += `<span class="p-chip-dmg" style="color:#f43f5e;background:rgba(244,63,94,0.15);">${ovRateTxt}</span>`;
+              badges += `<span class="p-chip-sub">${ovEmpTxt}</span>`;
             } else if (item.type === 'speed_loader') {
-              badges += `<span class="p-chip-dmg" style="color:#eab308;background:rgba(234,179,8,0.15);">-25% Cooldown</span>`;
+              const cdTxt = typeof t === 'function' ? t('stat.cooldown_fast', '-25% Cooldown') : '-25% Cooldown';
+              badges += `<span class="p-chip-dmg" style="color:#eab308;background:rgba(234,179,8,0.15);">${cdTxt}</span>`;
             } else {
               const beltBonus = Math.round((0.12 + (this.run.perkMultipliers.beltBuffBonus || 0)) * 100);
               const adjAtkLabel = typeof t === 'function' ? t('stat.adjacent_atk', 'ATK vũ khí kề') : 'ATK vũ khí kề';

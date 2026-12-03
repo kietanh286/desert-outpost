@@ -6,7 +6,7 @@
   <title>Desert Outpost: Merge Defense</title>
   <!-- YOUTUBE PLAYABLES SDK -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="style.css?v=20261203_v24_hf_pixel_ui">
+  <link rel="stylesheet" href="style.css?v=20261203_v26_boss_i18n_polish">
 </head>
 <body>
   <div id="game-container">
@@ -32,7 +32,7 @@
           <span data-i18n="hud.save_code_btn">Cloud Save</span>
         </button>
         <button id="btn-battle-pause" class="btn-battle-pause-top hidden" title="Pause Match">
-          <span>Pause</span>
+          <span data-i18n="battle.btn_pause">Pause</span>
         </button>
         <button id="btn-sound" class="hud-mini-btn" title="Mute / Unmute"><img id="img-sound-icon" src="assets/icons/sound_on.png" class="pixel-btn-icon" alt="Sound" style="margin:0;"></button>
       </div>
@@ -111,7 +111,7 @@
           <div class="lobby-mode-selector">
             <span class="mode-select-title" data-i18n="lobby.mode_label">CAMPAIGN MODE:</span>
             <button id="btn-lobby-mode" class="btn-lobby-mode" type="button" title="Toggle Mode">
-              <span id="lobby-mode-badge" class="mode-badge normal-mode">Normal (Vali Sell: ON)</span>
+              <span id="lobby-mode-badge" class="mode-badge normal-mode">Normal (Suitcase Sell: ON)</span>
             </button>
           </div>
 
@@ -434,7 +434,7 @@
       <!-- BATTLE FOOTER CONTROLS & MONITOR -->
       <div class="battle-footer-panel">
         <div class="battle-hp-shield-row">
-          <button id="btn-buff-list" class="btn-view-buffs" type="button" title="View Active Buffs">Buffs</button>
+          <button id="btn-buff-list" class="btn-view-buffs" type="button" title="View Active Buffs" data-i18n="battle.btn_buffs">Buffs</button>
           <div class="dual-bar shield-bar flex-1">
             <span class="bar-lbl"><svg class="pixel-mini-icon" viewBox="0 0 16 16" fill="#38bdf8"><path d="M8 1L2 3.5V8c0 3.7 2.6 6.4 6 7.5 3.4-1.1 6-3.8 6-7.5V3.5L8 1z"/></svg> <span id="battle-shield-text">100 / 100</span></span>
             <div id="battle-shield-fill" class="bar-fill blue-fill" style="width: 100%;"></div>
@@ -480,7 +480,7 @@
     <div id="modal-levelup" class="modal-overlay hidden">
       <div class="modal-box levelup-box">
         <div class="levelup-header">
-          <div class="levelup-tag">LEVEL UP!</div>
+          <div class="levelup-tag" data-i18n="modal.levelup_badge">LEVEL UP!</div>
           <h2 data-i18n="modal.levelup_title">IN-RUN FIREPOWER UPGRADE</h2>
           <p data-i18n="modal.levelup_sub">Choose 1 special power upgrade for the current run</p>
         </div>
@@ -893,11 +893,11 @@
       <div id="tut-pointer-hand" class="tut-pointer-hand">👆</div>
     </div>
 
-  <script src="lang.js?v=20261203_v24_hf_pixel_ui"></script>
-  <script src="sprites.js?v=20261203_v24_hf_pixel_ui"></script>
-  <script src="config.js?v=20261203_v24_hf_pixel_ui"></script>
-  <script src="state.js?v=20261203_v24_hf_pixel_ui"></script>
-  <script src="battle.js?v=20261203_v24_hf_pixel_ui"></script>
-  <script src="ui.js?v=20261203_v24_hf_pixel_ui"></script>
+  <script src="lang.js?v=20261203_v26_boss_i18n_polish"></script>
+  <script src="sprites.js?v=20261203_v26_boss_i18n_polish"></script>
+  <script src="config.js?v=20261203_v26_boss_i18n_polish"></script>
+  <script src="state.js?v=20261203_v26_boss_i18n_polish"></script>
+  <script src="battle.js?v=20261203_v26_boss_i18n_polish"></script>
+  <script src="ui.js?v=20261203_v26_boss_i18n_polish"></script>
 </body>
 </html>
