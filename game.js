@@ -84,10 +84,14 @@ const sfx = new SoundFX();
 // - color: Màu UI accent
 // HELPER: LẤY ĐÚNG ĐƯỜNG DẪN ASSET CỦA TỪNG LOẠI TRANG BỊ & TIER
 function getGearIconPath(type, tier = 1) {
+  const clampedTier = Math.min(10, Math.max(1, tier || 1));
+  if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.renderGearDataURL === 'function') {
+    const dataUrl = OutpostSprites.renderGearDataURL(type, clampedTier);
+    if (dataUrl) return dataUrl;
+  }
   const folder = (type === 'landmine' || type === 'vest' || type === 'shield') ? 'defense' :
                  (type === 'belt' || type === 'drone' || type === 'scope' || type === 'speed_loader') ? 'support' :
                  (type === 'card' || type === 'barrier') ? 'utility' : 'weapons';
-  const clampedTier = Math.min(10, Math.max(1, tier || 1));
   return `assets/${folder}/${type}_lv${clampedTier}.png`;
 }
 
@@ -95,7 +99,6 @@ const ADMIN_GEAR_CONFIG = {
   bow: {
     id: 'bow',
     name: 'Nỏ Tác Chiến',
-    icon: 'assets/weapons/bow_lv1.png',
     w: 2, h: 2,
     category: 'weapon',
     baseDmg: 45,
@@ -112,7 +115,6 @@ const ADMIN_GEAR_CONFIG = {
   dagger: {
     id: 'dagger',
     name: 'Mafia Dagger',
-    icon: 'assets/weapons/dagger_lv1.png',
     w: 1, h: 1,
     category: 'weapon',
     baseDmg: 12,
@@ -129,7 +131,6 @@ const ADMIN_GEAR_CONFIG = {
   laser: {
     id: 'laser',
     name: 'Heavy Mega Laser',
-    icon: 'assets/weapons/laser_lv1.png',
     w: 2, h: 2,
     category: 'weapon',
     baseDmg: 26,
@@ -146,7 +147,6 @@ const ADMIN_GEAR_CONFIG = {
   firearm: {
     id: 'firearm',
     name: 'Súng Lục / Tiểu Liên',
-    icon: 'assets/weapons/firearm_lv1.png',
     w: 2, h: 1,
     category: 'weapon',
     baseDmg: 60,
@@ -163,7 +163,6 @@ const ADMIN_GEAR_CONFIG = {
   belt: {
     id: 'belt',
     name: 'Ammo Belt',
-    icon: 'assets/support/belt_lv1.png',
     w: 2, h: 1,
     category: 'support',
     baseDmg: 0,
@@ -181,7 +180,6 @@ const ADMIN_GEAR_CONFIG = {
   vest: {
     id: 'vest',
     name: 'Kevlar Vest',
-    icon: 'assets/defense/vest_lv1.png',
     w: 2, h: 2,
     category: 'defense',
     baseDmg: 0,
@@ -201,7 +199,6 @@ const ADMIN_GEAR_CONFIG = {
   shield: {
     id: 'shield',
     name: 'Riot Shield',
-    icon: 'assets/defense/shield_lv1.png',
     w: 2, h: 3,
     category: 'defense',
     baseDmg: 0,
@@ -221,7 +218,6 @@ const ADMIN_GEAR_CONFIG = {
   barrier: {
     id: 'barrier',
     name: 'Spike Barrier',
-    icon: 'assets/utility/barrier_lv1.png',
     w: 4, h: 1,
     category: 'obstacle',
     baseDmg: 8,
@@ -239,7 +235,6 @@ const ADMIN_GEAR_CONFIG = {
   molotov: {
     id: 'molotov',
     name: 'Classic Molotov',
-    icon: 'assets/weapons/molotov_lv1.png',
     w: 1, h: 2,
     category: 'weapon',
     baseDmg: 20,
@@ -256,7 +251,6 @@ const ADMIN_GEAR_CONFIG = {
   card: {
     id: 'card',
     name: 'Thẻ ATM / Tín Dụng',
-    icon: 'assets/utility/card_lv1.png',
     w: 1, h: 1,
     category: 'utility',
     baseDmg: 0,
@@ -274,7 +268,6 @@ const ADMIN_GEAR_CONFIG = {
   flamethrower: {
     id: 'flamethrower',
     name: 'Flamethrower',
-    icon: 'assets/weapons/flamethrower_lv1.png',
     w: 2, h: 2,
     category: 'weapon',
     baseDmg: 35,
@@ -291,7 +284,6 @@ const ADMIN_GEAR_CONFIG = {
   cryo_grenade: {
     id: 'cryo_grenade',
     name: 'Cryo Grenade',
-    icon: 'assets/weapons/cryo_grenade_lv1.png',
     w: 1, h: 2,
     category: 'weapon',
     baseDmg: 28,
@@ -308,7 +300,6 @@ const ADMIN_GEAR_CONFIG = {
   landmine: {
     id: 'landmine',
     name: 'Auto Landmine',
-    icon: 'assets/defense/landmine_lv1.png',
     w: 1, h: 1,
     category: 'defense',
     baseDmg: 180,
@@ -326,7 +317,6 @@ const ADMIN_GEAR_CONFIG = {
   drone: {
     id: 'drone',
     name: 'Assault Drone',
-    icon: 'assets/support/drone_lv1.png',
     w: 2, h: 1,
     category: 'support',
     baseDmg: 22,
@@ -344,7 +334,6 @@ const ADMIN_GEAR_CONFIG = {
   scope: {
     id: 'scope',
     name: 'Precision Scope',
-    icon: 'assets/support/scope_lv1.png',
     w: 1, h: 1,
     category: 'support',
     baseDmg: 0,
@@ -362,7 +351,6 @@ const ADMIN_GEAR_CONFIG = {
   tesla: {
     id: 'tesla',
     name: 'Tesla Tower',
-    icon: 'assets/weapons/tesla_lv1.png',
     w: 2, h: 2,
     category: 'weapon',
     baseDmg: 48,
@@ -379,7 +367,6 @@ const ADMIN_GEAR_CONFIG = {
   mortar: {
     id: 'mortar',
     name: 'Siege Mortar',
-    icon: 'assets/weapons/mortar_lv1.png',
     w: 3, h: 2,
     category: 'weapon',
     baseDmg: 110,
@@ -396,7 +383,6 @@ const ADMIN_GEAR_CONFIG = {
   speed_loader: {
     id: 'speed_loader',
     name: 'Quick Loader',
-    icon: 'assets/support/speed_loader_lv1.png',
     w: 1, h: 2,
     category: 'support',
     baseDmg: 0,
@@ -487,259 +473,6 @@ function getGearSVG(type, tier = 1, isLand = false) {
   `;
 }
 
-// ==========================================
-function getBossChizuruSVG() {
-  return `
-    <svg viewBox="0 0 240 180" width="100%" height="100%" style="display:block;">
-      <defs>
-        <radialGradient id="chizuruGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ef4444" stop-opacity="0.38"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="chizuruSuit" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#1e1e24"/>
-          <stop offset="100%" stop-color="#09090b"/>
-        </linearGradient>
-      </defs>
-      <!-- Background Crimson Glow Aura -->
-      <circle cx="120" cy="90" r="85" fill="url(#chizuruGlow)"/>
-      <path d="M40 70 Q70 40 120 45 Q170 50 200 70" fill="none" stroke="#dc2626" stroke-width="2" opacity="0.4" stroke-dasharray="4 2"/>
-      <!-- Shoulders & Coat -->
-      <path d="M50 170 L70 95 L100 85 L120 90 L140 85 L170 95 L190 170 Z" fill="url(#chizuruSuit)" stroke="#dc2626" stroke-width="2.5"/>
-      <!-- Crimson Shirt & Tie -->
-      <polygon points="105,87 135,87 125,140 115,140" fill="#dc2626"/>
-      <polygon points="116,92 124,92 122,125 118,125" fill="#fef08a"/>
-      <!-- Gold Mafia Chain -->
-      <path d="M95 105 Q120 125 145 105" fill="none" stroke="#fbbf24" stroke-width="3"/>
-      <circle cx="120" cy="116" r="6" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"/>
-      <!-- Coat Lapels -->
-      <path d="M80 95 L105 145 L118 145 L95 90 Z" fill="#2d2d38" stroke="#ef4444" stroke-width="1.5"/>
-      <path d="M160 95 L135 145 L122 145 L145 90 Z" fill="#2d2d38" stroke="#ef4444" stroke-width="1.5"/>
-      <!-- Head & Skin -->
-      <path d="M102 78 Q120 92 138 78 L136 60 Q120 62 104 60 Z" fill="#fcd34d"/>
-      <!-- Anime Mafia Hair -->
-      <path d="M96 60 Q120 30 144 60 Q138 45 120 40 Q102 45 96 60 Z" fill="#09090b" stroke="#3f3f46" stroke-width="2"/>
-      <path d="M90 62 L105 50 L102 65 L115 50 L112 68 L128 50 L126 68 L142 52 L138 65 L150 62" fill="#09090b"/>
-      <!-- Cybernetic Eye / Sunglasses -->
-      <rect x="105" y="65" width="13" height="7" rx="2" fill="#09090b" stroke="#ef4444" stroke-width="1.5"/>
-      <rect x="122" y="65" width="13" height="7" rx="2" fill="#09090b" stroke="#ef4444" stroke-width="1.5"/>
-      <line x1="118" y1="68" x2="122" y2="68" stroke="#ef4444" stroke-width="1.5"/>
-      <!-- Red glowing bionic eye -->
-      <circle cx="128" cy="68" r="2.5" fill="#ef4444"/>
-      <circle cx="128" cy="68" r="1" fill="#ffffff"/>
-      <!-- Dual Plasma Pistols in Hands -->
-      <g transform="translate(35, 105) rotate(-15)">
-        <rect x="0" y="8" width="45" height="14" rx="2" fill="#27272a" stroke="#ef4444" stroke-width="1.5"/>
-        <rect x="30" y="5" width="18" height="6" fill="#38bdf8"/>
-        <circle cx="48" cy="8" r="5" fill="#38bdf8" opacity="0.8"/>
-      </g>
-      <g transform="translate(165, 95) rotate(15)">
-        <rect x="0" y="8" width="45" height="14" rx="2" fill="#27272a" stroke="#ef4444" stroke-width="1.5"/>
-        <rect x="30" y="5" width="18" height="6" fill="#38bdf8"/>
-        <circle cx="48" cy="8" r="5" fill="#38bdf8" opacity="0.8"/>
-      </g>
-    </svg>
-  `;
-}
-
-function getBossMechSVG() {
-  return `
-    <svg viewBox="0 0 240 180" width="100%" height="100%" style="display:block;">
-      <defs>
-        <radialGradient id="mechReactor" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#22d3ee"/>
-          <stop offset="70%" stop-color="#0891b2"/>
-          <stop offset="100%" stop-color="#0e7490"/>
-        </radialGradient>
-      </defs>
-      <!-- Left Shoulder Missile Pod -->
-      <rect x="30" y="45" width="36" height="42" rx="4" fill="#334155" stroke="#f59e0b" stroke-width="2"/>
-      <circle cx="40" cy="55" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <circle cx="56" cy="55" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <circle cx="40" cy="73" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <circle cx="56" cy="73" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <!-- Right Shoulder Missile Pod -->
-      <rect x="174" y="45" width="36" height="42" rx="4" fill="#334155" stroke="#f59e0b" stroke-width="2"/>
-      <circle cx="184" cy="55" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <circle cx="200" cy="55" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <circle cx="184" cy="73" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <circle cx="200" cy="73" r="4" fill="#ef4444" stroke="#991b1b"/>
-      <!-- Torso & Plating -->
-      <path d="M64 65 L90 35 L150 35 L176 65 L160 145 L80 145 Z" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
-      <!-- Chest Armor Plates with Hazard Stripes -->
-      <polygon points="90,45 150,45 140,85 100,85" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
-      <line x1="105" y1="48" x2="115" y2="82" stroke="#eab308" stroke-width="3"/>
-      <line x1="125" y1="48" x2="135" y2="82" stroke="#eab308" stroke-width="3"/>
-      <!-- Glowing Hex Core Reactor -->
-      <polygon points="120,95 136,104 136,122 120,131 104,122 104,104" fill="url(#mechReactor)" stroke="#a5f3fc" stroke-width="2"/>
-      <circle cx="120" cy="113" r="6" fill="#ffffff"/>
-      <!-- Head / Sensor Visor -->
-      <rect x="100" y="24" width="40" height="16" rx="3" fill="#090d16" stroke="#06b6d4" stroke-width="2"/>
-      <line x1="104" y1="32" x2="136" y2="32" stroke="#22d3ee" stroke-width="4"/>
-      <!-- Heavy Dual Rotary Cannons -->
-      <rect x="18" y="90" width="22" height="60" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-      <line x1="24" y1="150" x2="24" y2="168" stroke="#94a3b8" stroke-width="3"/>
-      <line x1="30" y1="150" x2="30" y2="168" stroke="#94a3b8" stroke-width="3"/>
-      <line x1="36" y1="150" x2="36" y2="168" stroke="#94a3b8" stroke-width="3"/>
-      <rect x="200" y="90" width="22" height="60" rx="3" fill="#1e293b" stroke="#475569" stroke-width="2"/>
-      <line x1="206" y1="150" x2="206" y2="168" stroke="#94a3b8" stroke-width="3"/>
-      <line x1="212" y1="150" x2="212" y2="168" stroke="#94a3b8" stroke-width="3"/>
-      <line x1="218" y1="150" x2="218" y2="168" stroke="#94a3b8" stroke-width="3"/>
-    </svg>
-  `;
-}
-
-function getBossScorpionSVG() {
-  return `
-    <svg viewBox="0 0 240 180" width="100%" height="100%" style="display:block;">
-      <defs>
-        <radialGradient id="venomGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#22c55e"/>
-          <stop offset="80%" stop-color="#15803d"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <!-- Giant Curved Stinger Tail -->
-      <path d="M120 120 C100 80 130 30 160 25 C185 20 200 45 185 65" fill="none" stroke="#ca8a04" stroke-width="12" stroke-linecap="round"/>
-      <path d="M120 120 C100 80 130 30 160 25 C185 20 200 45 185 65" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
-      <!-- Toxic Emerald Stinger Bulb -->
-      <circle cx="185" cy="65" r="10" fill="url(#venomGlow)"/>
-      <path d="M185 65 L202 78 L192 68 Z" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/>
-      <!-- Scorpion Spiked Carapace -->
-      <path d="M85 100 Q120 70 155 100 L150 145 Q120 160 90 145 Z" fill="#854d0e" stroke="#eab308" stroke-width="3"/>
-      <!-- Golden Chitin Ridges -->
-      <path d="M92 110 Q120 95 148 110" fill="none" stroke="#fef08a" stroke-width="3"/>
-      <path d="M95 125 Q120 110 145 125" fill="none" stroke="#fef08a" stroke-width="3"/>
-      <path d="M98 140 Q120 125 142 140" fill="none" stroke="#fef08a" stroke-width="2.5"/>
-      <!-- Multiple Glowing Ruby Eyes -->
-      <circle cx="112" cy="90" r="3" fill="#ef4444"/>
-      <circle cx="120" cy="86" r="3.5" fill="#ef4444"/>
-      <circle cx="128" cy="90" r="3" fill="#ef4444"/>
-      <!-- Giant Pincer Claws -->
-      <g transform="translate(45, 75)">
-        <path d="M40 40 L15 20 Q-10 15 5 0 Q25 15 40 25 Z" fill="#ca8a04" stroke="#eab308" stroke-width="2.5"/>
-        <path d="M5 0 Q-5 35 25 35" fill="none" stroke="#fef08a" stroke-width="3"/>
-      </g>
-      <g transform="translate(155, 75)">
-        <path d="M0 40 L25 20 Q50 15 35 0 Q15 15 0 25 Z" fill="#ca8a04" stroke="#eab308" stroke-width="2.5"/>
-        <path d="M35 0 Q45 35 15 35" fill="none" stroke="#fef08a" stroke-width="3"/>
-      </g>
-      <!-- Spiked Legs -->
-      <path d="M85 115 L60 125 L45 145" fill="none" stroke="#ca8a04" stroke-width="3"/>
-      <path d="M85 130 L55 145 L40 165" fill="none" stroke="#ca8a04" stroke-width="3"/>
-      <path d="M155 115 L180 125 L195 145" fill="none" stroke="#ca8a04" stroke-width="3"/>
-      <path d="M155 130 L185 145 L200 165" fill="none" stroke="#ca8a04" stroke-width="3"/>
-    </svg>
-  `;
-}
-
-function getBossDragonSVG() {
-  return `
-    <svg viewBox="0 0 240 180" width="100%" height="100%" style="display:block;">
-      <defs>
-        <radialGradient id="dragonPlasma" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#38bdf8"/>
-          <stop offset="60%" stop-color="#818cf8"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <!-- Coiling Cyber Dragon Body -->
-      <path d="M30 150 Q70 80 120 110 T210 70" fill="none" stroke="#1e1b4b" stroke-width="26" stroke-linecap="round"/>
-      <path d="M30 150 Q70 80 120 110 T210 70" fill="none" stroke="#38bdf8" stroke-width="6" stroke-dasharray="12 6" stroke-linecap="round"/>
-      <!-- Spines / Dorsal Fins -->
-      <polygon points="65,95 72,75 80,98" fill="#c084fc"/>
-      <polygon points="105,100 115,80 125,102" fill="#c084fc"/>
-      <polygon points="145,95 155,75 165,98" fill="#c084fc"/>
-      <!-- Dragon Head -->
-      <path d="M185 85 L225 55 L235 68 L220 85 L235 95 L205 105 Z" fill="#312e81" stroke="#818cf8" stroke-width="3"/>
-      <!-- Horns -->
-      <path d="M195 65 Q210 30 235 25" fill="none" stroke="#c084fc" stroke-width="5" stroke-linecap="round"/>
-      <path d="M185 70 Q195 40 215 38" fill="none" stroke="#818cf8" stroke-width="4" stroke-linecap="round"/>
-      <!-- Glowing Eyes -->
-      <circle cx="210" cy="65" r="4" fill="#38bdf8"/>
-      <circle cx="210" cy="65" r="1.5" fill="#ffffff"/>
-      <!-- Plasma Breath Glow -->
-      <circle cx="230" cy="90" r="18" fill="url(#dragonPlasma)"/>
-      <circle cx="230" cy="90" r="8" fill="#e0f2fe"/>
-    </svg>
-  `;
-}
-
-function getBossOverlordSVG() {
-  return `
-    <svg viewBox="0 0 240 180" width="100%" height="100%" style="display:block;">
-      <defs>
-        <radialGradient id="overlordAura" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.35"/>
-          <stop offset="80%" stop-color="#b45309" stop-opacity="0.15"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <!-- Gold Obsidian Aura -->
-      <circle cx="120" cy="90" r="80" fill="url(#overlordAura)"/>
-      <!-- Throne / Cape Backing -->
-      <path d="M45 170 L75 50 L120 40 L165 50 L195 170 Z" fill="#18181b" stroke="#fbbf24" stroke-width="3"/>
-      <!-- Pinstripe Overcoat -->
-      <path d="M70 170 L85 90 L120 95 L155 90 L170 170 Z" fill="#09090b" stroke="#eab308" stroke-width="2"/>
-      <line x1="95" y1="95" x2="90" y2="170" stroke="#713f12" stroke-width="1.5"/>
-      <line x1="145" y1="95" x2="150" y2="170" stroke="#713f12" stroke-width="1.5"/>
-      <!-- Golden Tie & Rose Boutonniere -->
-      <polygon points="115,92 125,92 122,130 118,130" fill="#fbbf24"/>
-      <circle cx="102" cy="100" r="4.5" fill="#ef4444"/>
-      <!-- Don's Fedora Hat -->
-      <ellipse cx="120" cy="65" rx="38" ry="10" fill="#27272a" stroke="#fbbf24" stroke-width="2"/>
-      <path d="M96 64 C96 42 144 42 144 64 Z" fill="#18181b" stroke="#fbbf24" stroke-width="2"/>
-      <rect x="98" y="58" width="44" height="4" fill="#fbbf24"/>
-      <!-- Dark Face & Cyber Sunglasses -->
-      <path d="M106 72 Q120 85 134 72 L132 64 Q120 65 108 64 Z" fill="#fcd34d"/>
-      <rect x="108" y="68" width="10" height="5" rx="1" fill="#000000" stroke="#fbbf24" stroke-width="1"/>
-      <rect x="122" y="68" width="10" height="5" rx="1" fill="#000000" stroke="#fbbf24" stroke-width="1"/>
-      <!-- Cigar Smoke -->
-      <line x1="124" y1="78" x2="135" y2="78" stroke="#78350f" stroke-width="2"/>
-      <circle cx="136" cy="78" r="1.5" fill="#f97316"/>
-      <!-- Gold-headed Cane -->
-      <line x1="175" y1="90" x2="185" y2="170" stroke="#d97706" stroke-width="4"/>
-      <circle cx="174" cy="88" r="7" fill="#fbbf24" stroke="#78350f" stroke-width="1.5"/>
-    </svg>
-  `;
-}
-
-// BÓNG ĐEN BÍ ẨN CỦA BOSS KHI MÀN CHƯA MỞ KHÓA (CÓ DẤU ? PHÁT SÁNG Ở GIỮA)
-function getBossSilhouetteSVG(bossName, stageNum) {
-  return `
-    <svg viewBox="0 0 240 180" width="100%" height="100%" style="display:block;">
-      <defs>
-        <radialGradient id="silGlow${stageNum}" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#9333ea" stop-opacity="0.45"/>
-          <stop offset="60%" stop-color="#3b0764" stop-opacity="0.25"/>
-          <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-        </radialGradient>
-        <filter id="shadowFilter" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#a855f7" flood-opacity="0.6"/>
-        </filter>
-      </defs>
-      <!-- Mystery Void Aura -->
-      <circle cx="120" cy="90" r="80" fill="url(#silGlow${stageNum})"/>
-      <!-- Silhouette Body (Intimidating Shadow) -->
-      <g filter="url(#shadowFilter)">
-        <path d="M50 170 C50 110 75 75 95 65 C90 40 150 40 145 65 C165 75 190 110 190 170 Z" fill="#09090b" stroke="#581c87" stroke-width="3"/>
-        <path d="M40 95 L65 75 L60 115 Z" fill="#09090b"/>
-        <path d="M200 95 L175 75 L180 115 Z" fill="#09090b"/>
-      </g>
-      <!-- Glowing Red Demon Eyes in Darkness -->
-      <circle cx="108" cy="74" r="3" fill="#ef4444"/>
-      <circle cx="132" cy="74" r="3" fill="#ef4444"/>
-      <!-- Giant Glowing Neon Question Mark (?) In Center -->
-      <g transform="translate(120, 115)">
-        <circle cx="0" cy="0" r="26" fill="#1e1b4b" stroke="#c084fc" stroke-width="3" stroke-dasharray="6 3"/>
-        <text x="0" y="10" font-family="'Impact', 'Arial Black', sans-serif" font-weight="900" font-size="32" fill="#facc15" text-anchor="middle" filter="drop-shadow(0 0 6px #a855f7)">?</text>
-      </g>
-      <!-- Lock Badge Bottom -->
-      <rect x="75" y="152" width="90" height="20" rx="4" fill="#18181b" stroke="#9333ea" stroke-width="1.5"/>
-      <text x="120" y="166" font-family="sans-serif" font-weight="800" font-size="9" fill="#e9d5ff" text-anchor="middle">🔒 MÀN ${stageNum} CHƯA MỞ</text>
-    </svg>
-  `;
-}
 
 // 5 MÀN CHIẾN DỊCH MAFIA DESERT OUTPOST
 // MAPPING MÁU TỐI ĐA CỦA TRÙM THEO MÀN (THEO YÊU CẦU CÂN BẰNG: Màn 1: 70k, Màn 2: 90k, Màn 3: 120k, Màn 4: 150k, Màn 5: 200k)
@@ -793,8 +526,7 @@ const BOSS_LIST = [
     diamondReward: 10,
     trait: 'Fires scorching Mega Lasers & Summons armored scorpions to assault the outpost!',
     maxWave: 15,
-    maxScore: '750.000',
-    svgFn: getBossChizuruSVG
+    maxScore: '750.000'
   },
   {
     id: 'mech_titan',
@@ -809,8 +541,7 @@ const BOSS_LIST = [
     diamondReward: 20,
     trait: 'Quantum deflection shield & Launches massive cluster missile barrages!',
     maxWave: 20,
-    maxScore: '1.250.000',
-    svgFn: getBossMechSVG
+    maxScore: '1.250.000'
   },
   {
     id: 'golden_scorpion',
@@ -825,8 +556,7 @@ const BOSS_LIST = [
     diamondReward: 35,
     trait: 'Spews paralyzing venom disabling barriers & Crushes outpost with steel pincers!',
     maxWave: 25,
-    maxScore: '1.850.000',
-    svgFn: getBossScorpionSVG
+    maxScore: '1.850.000'
   },
   {
     id: 'cyber_dragon',
@@ -841,8 +571,7 @@ const BOSS_LIST = [
     diamondReward: 50,
     trait: 'Full-screen Plasma Breath & Phantom mirage evasion!',
     maxWave: 30,
-    maxScore: '2.600.000',
-    svgFn: getBossDragonSVG
+    maxScore: '2.600.000'
   },
   {
     id: 'don_corleone',
@@ -857,8 +586,7 @@ const BOSS_LIST = [
     diamondReward: 100,
     trait: 'Supreme Godfather: Summons Capo guards, Atomic airstrike & Obsidian shield!',
     maxWave: 35,
-    maxScore: '3.800.000',
-    svgFn: getBossOverlordSVG
+    maxScore: '3.800.000'
   }
 ];
 
@@ -1420,45 +1148,6 @@ const ROGUELIKE_PERKS = [
   }
 ];
 
-// ==========================================
-const TOAST_TRANSLATION_FALLBACKS = {
-  '▶️ Tiếp tục trận đấu!': '▶️ Resuming battle!',
-  'Đã chuyển sang chế độ đồ họa Tiết Kiệm': 'Switched to Low VFX mode',
-  'Đã kích hoạt hiệu ứng đồ họa Tối Đa HD': 'High HD VFX mode enabled',
-  '💾 Đã lưu tiến độ ván đấu vào bộ nhớ máy!': '💾 Match progress saved locally!',
-  '🚪 Đã trở về Lobby chính': '🚪 Returned to main Lobby',
-  '💖 Đã hồi sinh 100% Sinh lực & Khiên! Tiếp tục chiến đấu!': '💖 Revived 100% HP & Shield! Continue the fight!',
-  '⚠️ Ô dự bị này đang bị khóa!': '⚠️ This stash slot is locked!',
-  '⚠️ Mảnh đất chỉ có thể ghép vào vali, không thể lưu ở hàng chờ!': '⚠️ Land tile can only be placed on suitcase grid, not stash!',
-  '⚠️ Ô dự bị này đã có trang bị khác loại! Hãy chọn ô trống.': '⚠️ This stash slot has a different item! Select an empty slot.',
-  '⚠️ Mảnh đất phải nằm trọn trong bảng 7x7 và kết nối với ô đã mở!': '⚠️ Land tile must fit within 7x7 grid and connect to existing slots!',
-  '⚠️ Vùng này chưa mở khóa ô hoặc nằm ngoài vali!': '⚠️ This area is locked or outside the suitcase grid!',
-  '⚠️ Không thể hoán đổi: Vướng trang bị khác hoặc lệch kích thước ô!': '⚠️ Cannot swap: Obstructed by other gear or shape mismatch!',
-  '⚠️ Vị trí này đã có trang bị! Hãy kéo vào ô trống hoặc ghép cùng loại.': '⚠️ Position occupied! Drag to empty slot or merge matching tier.',
-  '⚠️ Vị trí này vướng nhiều trang bị khác, không thể đặt!': '⚠️ Position blocked by multiple items!',
-  '🚫 Chế độ Hardcore: Không thể bán trang bị trong vali!': '🚫 Hardcore Mode: Cannot sell gear from suitcase!',
-  '🎉 ĐẠT WAVE 10: ĐÃ MỞ KHÓA [Cung Nỏ Săn Bắn] & [Rào Chắn]!': '🎉 WAVE 10 REACHED: UNLOCKED [Tactical Bow] & [Spike Barrier]!',
-  '🎉 PHÁ ĐẢO MÀN 1: ĐÃ MỞ KHÓA [Hộ Thuẫn] & [Áo Giáp Chống Đạn]!': '🎉 STAGE 1 CLEAR: UNLOCKED [Riot Shield] & [Kevlar Vest]!',
-  '🎉 CHIẾN CÔNG 2 BOSS: ĐÃ MỞ KHÓA [Pháo Laser] & [Thắt Lưng Đạn]!': '🎉 2 BOSSES SLAIN: UNLOCKED [Laser Cannon] & [Ammo Belt]!',
-  '✅ Đã thêm trang bị mới vào Bộ Trang Bị & Hàng Chờ!': '✅ New gear added to Arsenal & Stash!',
-  '💾 Đã lưu dữ liệu! Bạn có thể sao chép Mã Lưu để dùng trên thiết bị khác.': '💾 Saved progress! You can copy Save Code for other devices.',
-  '📋 ĐÃ SAO CHÉP MÃ LƯU VÀO CLIPBOARD! Hãy dán vào ghi chú hoặc gửi sang máy khác.': '📋 COPIED SAVE CODE TO CLIPBOARD! Paste into notes or transfer.',
-  '⚠️ Hãy bôi đen và nhấn Ctrl+C để sao chép mã!': '⚠️ Please highlight and press Ctrl+C to copy!',
-  '⚠️ Vui lòng dán mã tiến trình vào ô trước khi nạp!': '⚠️ Please paste a valid save code before importing!',
-  'Đã chọn Chế độ Hardcore: Khóa bán trang bị từ vali!': 'Hardcore Mode active: Selling from suitcase disabled!',
-  'Đã chọn Chế độ Thường: Cho phép bán trang bị trong vali!': 'Normal Mode active: Suitcase selling enabled!',
-  '⚠️ Không đủ năng lượng! Hãy nạp thêm hoặc đợi hồi phục.': '⚠️ Not enough Energy! Refill or wait to recharge.',
-  '⚠️ Hãy chọn ít nhất 1 trang bị vào Bộ Trang Bị trước khi ra trận!': '⚠️ Select at least 1 gear in your Loadout before battle!',
-  '🎁 Đã nhận Thưởng Tuần: +50 Kim Cương & +1.000 Vàng!': '🎁 Weekly Reward Claimed: +50 Diamonds & +1,000 Gold!',
-  'ℹ️ Bạn đã nhận thưởng tuần này rồi! Vui lòng quay lại tuần sau.': 'ℹ️ You already claimed this week! Please return next week.',
-  '[Quảng Cáo] Nhận +10 Năng Lượng! Hồi chiêu 5 phút bắt đầu.': '[Ad] +10 Energy received! 5-minute cooldown started.',
-  '[Quảng Cáo] Nhận +10 Kim Cương! Hồi chiêu 5 phút bắt đầu.': '[Ad] +10 Diamonds received! 5-minute cooldown started.',
-  '⚠️ Hãy kéo ít nhất 1 vũ khí vào vali trước khi Fight!': '⚠️ Place at least 1 weapon in your suitcase before Fight!',
-  '⏸️ Đã tạm dừng trận đấu! Hãy sắp xếp lại vali rồi bấm Tiếp Tục!': '⏸️ Battle paused! Organize your suitcase then tap Resume!',
-  '[Tốc Độ] Đã kích hoạt Tốc độ x3 cho cả ván chơi!': '[Speed] x3 Speed activated for this match!',
-  '⚠️ Bạn phải mở khóa Tốc độ x3 trước khi mở x5!': '⚠️ Unlock x3 Speed before enabling x5 Speed!',
-  '🔥 Đã mở khóa Siêu Tốc x5 cho cả ván chơi!': '🔥 Super Speed x5 unlocked for this match!'
-};
 
 function getPerkI18n(perk) {
   if (!perk) return { title: '', desc: '', rarityBadge: '', rMeta: PERK_RARITIES.common };
@@ -1710,7 +1399,7 @@ class MetagameState {
 
   // NẠP TOÀN BỘ TIẾN TRÌNH TỪ MÃ LƯU (100% KHÔI PHỤC TOÀN DIỆN MỌI DỮ LIỆU)
   loadFromSaveCode(codeStr) {
-    if (!codeStr || typeof codeStr !== 'string') return { success: false, msg: 'Mã lưu không hợp lệ!' };
+    if (!codeStr || typeof codeStr !== 'string') return { success: false, msg: typeof t === 'function' ? t('toast.save_invalid', 'Invalid save code!') : 'Invalid save code!' };
     let clean = codeStr.trim();
     if (clean.startsWith('DS_')) clean = clean.substring(3);
     else if (clean.startsWith('DESERT_')) clean = clean.substring(7);
@@ -1727,7 +1416,7 @@ class MetagameState {
         jsonStr = Buffer.from(clean, 'base64').toString('utf8');
       }
       const d = JSON.parse(jsonStr);
-      if (!d) return { success: false, msg: 'Dữ liệu mã lưu bị lỗi!' };
+      if (!d) return { success: false, msg: typeof t === 'function' ? t('toast.save_corrupt', 'Save data corrupted!') : 'Save data corrupted!' };
 
       const keys = MetagameState.GEAR_KEYS;
 
@@ -1791,9 +1480,9 @@ class MetagameState {
       }
 
       this.save();
-      return { success: true, msg: 'Đã nạp thành công toàn bộ tiến trình game!' };
+      return { success: true, msg: typeof t === 'function' ? t('toast.save_loaded', 'Progress loaded successfully!') : 'Progress loaded successfully!' };
     } catch (err) {
-      return { success: false, msg: 'Không thể giải mã tiến trình! Hãy kiểm tra lại mã đã dán.' };
+      return { success: false, msg: typeof t === 'function' ? t('toast.save_decode_fail', 'Failed to decode save code!') : 'Failed to decode save code!' };
     }
   }
 
@@ -2545,14 +2234,6 @@ class InRunState {
     return true;
   }
 
-  // Backwards compatibility alias
-  rollSingleItem(deduct = true) {
-    return this.rollShop(deduct);
-  }
-
-  _oldUnusedMethod() {
-  }
-
   calculateBuffs() {
     const isEn = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'en') === 'en';
     const buffs = [];
@@ -2665,66 +2346,15 @@ class DesertBattleEngine {
   }
 
   loadSprites() {
-    const list = {
-      cactus: 'assets/environment/prop_cactus.png',
-      rock: 'assets/environment/prop_rock.png',
-      desert_tile: 'assets/environment/desert_tile.png',
-      prop_bunker: 'assets/environment/prop_bunker.png',
-      hero_commander: 'assets/hero/hero_commander.png',
-      prop_fire_zone: 'assets/environment/prop_fire_zone.png',
-      barrier_broken: 'assets/utility/barrier_broken.png',
-      bg_battle_desert: 'assets/environment/bg_battle_desert.png',
-      monster_thug: 'assets/monsters/monster_thug.png',
-      monster_scorpion: 'assets/monsters/monster_scorpion.png',
-      monster_tank: 'assets/monsters/monster_tank.png',
-      monster_healer: 'assets/monsters/monster_healer.png',
-      monster_phantom: 'assets/monsters/monster_phantom.png',
-      boss_stage1: 'assets/bosses/boss_stage1.png',
-      boss_stage2: 'assets/bosses/boss_stage2.png',
-      boss_stage3: 'assets/bosses/boss_stage3.png',
-      boss_stage4: 'assets/bosses/boss_stage4.png',
-      boss_stage5: 'assets/bosses/boss_stage5.png',
-      proj_arrow: 'assets/weapons/projectile_arrow_lv1.png',
-      proj_bullet: 'assets/weapons/projectile_bullet_lv1.png',
-      proj_dagger: 'assets/weapons/dagger_lv1.png',
-      proj_molotov: 'assets/weapons/molotov_lv1.png'
-    };
-
-    // Preload 10 tiers for all 18 gears dynamically
-    Object.keys(ADMIN_GEAR_CONFIG).forEach(gKey => {
-      for (let t = 1; t <= 10; t++) {
-        list[`${gKey}_lv${t}`] = getGearIconPath(gKey, t);
-      }
-    });
-    for (let t = 1; t <= 10; t++) {
-      list[`proj_arrow_lv${t}`] = `assets/weapons/projectile_arrow_lv${t}.png`;
-      list[`proj_bullet_lv${t}`] = `assets/weapons/projectile_bullet_lv${t}.png`;
-    }
-
-    Object.keys(list).forEach(k => {
-      const img = new Image();
-      img.src = list[k];
-      this.sprites[k] = img;
-      if (k === 'desert_tile') {
-        img.onload = () => {
-          if (this.ctx) {
-            this.desertPattern = this.ctx.createPattern(img, 'repeat');
-          }
-        };
-      }
-    });
+    this.sprites = {};
+    this.heroRecoil = 0;
   }
 
-  getEnemySprite(e) {
-    if (e.bossRole === 'healer') return this.sprites.monster_healer || this.sprites.boss_stage1;
-    if (e.bossRole === 'phantom') return this.sprites.monster_phantom || this.sprites.boss_stage1;
-    if (e.type === 'boss' || e.isBoss) {
-      const curStage = (this.meta && this.meta.selectedStage ? this.meta.selectedStage : 1);
-      return this.sprites[`boss_stage${curStage}`] || this.sprites.boss_stage1;
+  getGearSpriteImg(type, tier = 1) {
+    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.getGearImage === 'function') {
+      return OutpostSprites.getGearImage(type, tier);
     }
-    if (e.type === 'scorpion') return this.sprites.monster_scorpion;
-    if (e.type === 'mech_tank') return this.sprites.monster_tank;
-    return this.sprites.monster_thug;
+    return null;
   }
 
   resize() {
@@ -2756,18 +2386,26 @@ class DesertBattleEngine {
     this.ctx.restore();
   }
 
-  startWave() {
-    this.resize();
+  resetArenaEntities() {
     this.enemies = [];
     this.projectiles = [];
     this.laserBeams = [];
     this.bossBullets = [];
     this.molotovLobs = [];
+    this.cryoGrenadeLobs = [];
+    this.mortarShells = [];
+    this.teslaBolts = [];
+    this.placedMines = [];
     this.fireZones = [];
     this.particles = [];
     this.damageTexts = [];
-    this.waveCleared = false;
     this.bossSpawnedThisWave = false;
+    this.waveCleared = false;
+  }
+
+  startWave() {
+    this.resize();
+    this.resetArenaEntities();
 
     // FIX LỖI HIỂN THỊ MÁU BOSS: Luôn ẩn thanh máu Boss khi bắt đầu wave mới
     const raidBar = document.getElementById('boss-raid-bar');
@@ -2826,7 +2464,6 @@ class DesertBattleEngine {
     const stageConfig = BOSS_LIST.find(b => b.stage === curStage) || BOSS_LIST[0];
     const isFinalBossWave = (wave >= stageConfig.bossWave);
     const isMiniBossWave5 = (!isFinalBossWave && wave % 5 === 0);
-    const isMiniBossWave10 = false;
     const isBossWave = isFinalBossWave || isMiniBossWave5;
 
     const isBoss = isBossWave && !this.bossSpawnedThisWave && (this.enemiesSpawned >= this.totalWaveEnemies - 1);
@@ -2859,13 +2496,12 @@ class DesertBattleEngine {
       canShoot = true;
       shootCooldown = 3.0;
       bulletSpeed = 170;
-      bulletDamage = isFinalBoss ? 20 : 12;
 
       if (isMiniBossWave5) {
         // MINI BOSS WAVE 5: CYBER HEALER (Buff Hồi Máu cho quái nhỏ)
         isMiniBoss = true;
         bossRole = 'healer';
-        // Cân bằng máu: Wave 5 quái thường ~590 HP -> Mini-boss ~4,800 HP (NOT 26,250 HP!)
+        // Cân bằng máu: Wave 5 quái thường ~590 HP -> Mini-boss ~4,800 HP
         hp = Math.round(220 * Math.pow(1.28, 4) * 8.0);
         speed = 18;
         radius = 32;
@@ -2876,28 +2512,13 @@ class DesertBattleEngine {
         buffAuraRadius = 130;
         buffSpeedAura = 1.20;
         buffHealAura = 8; // Hồi +8 HP/giây (vừa sức với DPS tân thủ)
-        bossTitle = typeof t === 'function' ? t('boss.title_healer_w5', `🧬 MINI BOSS HEALER (WAVE ${wave})`, { wave: wave }) : `🧬 MINI BOSS HEALER (WAVE ${wave})`;
-      } else if (isMiniBossWave10) {
-        // MINI BOSS WAVE 10: PHANTOM SCOUT (Buff Né Đòn cho quái nhỏ & bản thân)
-        isMiniBoss = true;
-        bossRole = 'phantom';
-        hp = 65 * Math.pow(1.26, wave - 1) * 60; // ~60x lính thường
-        speed = 15;
-        radius = 36;
-        color = '#06b6d4';
-        icon = '👻';
-        dodgeChance = 0.25; // 25% né đòn
-        armorReduction = 0.35;
-        buffAuraRadius = 160;
-        buffSpeedAura = 1.25;
-        buffDodgeAura = 0.20; // 20% né cho lính xung quanh
-        bossTitle = `👻 TIỂU TRÙM ẢO ẢNH (WAVE ${wave}) - BUFF NÉ ĐÒN`;
+        bossTitle = typeof t === 'function' ? t('boss.title_healer_w5', `MINI BOSS HEALER (WAVE ${wave})`, { wave: wave }) : `MINI BOSS HEALER (WAVE ${wave})`;
       } else {
         // SIÊU TRÙM CUỐI WAVE 15+: ROBOT DESERT OUTPOST (SONG BUFF CẢ MÁU & NÉ ĐÒN)
         isFinalBoss = true;
         bossRole = 'final';
-        hp = stageConfig.maxHp || (STAGE_BOSS_MAX_HP[curStage] || 70000); // Máu tối đa cân bằng theo yêu cầu
-        speed = 8; // Đi chậm lừng lững
+        hp = stageConfig.maxHp || (STAGE_BOSS_MAX_HP[curStage] || 70000);
+        speed = 8;
         radius = 44;
         color = '#7e22ce';
         icon = '🤖';
@@ -2907,8 +2528,10 @@ class DesertBattleEngine {
         buffSpeedAura = 1.60; // +60% tốc độ chạy quái nhỏ
         buffHealAura = 80; // +80 HP/giây cho quái nhỏ
         buffDodgeAura = 0.20; // +20% né cho quái nhỏ
-        bossTitle = `👑 ${stageConfig.name} (FINAL BOSS WAVE ${wave})`;
+        const stageBossName = typeof t === 'function' ? t(`boss.${stageConfig.id}.name`, stageConfig.name) : stageConfig.name;
+        bossTitle = `${stageBossName} (BOSS WAVE ${wave})`;
       }
+      bulletDamage = isFinalBoss ? 20 : 12;
 
       // Kích hoạt Boss Raid Bar trên đỉnh màn hình
       const raidBar = document.getElementById('boss-raid-bar');
@@ -3085,6 +2708,7 @@ class DesertBattleEngine {
 
     sfx.shoot(weapon.type);
     this.lastShotVisualTime = this.gameTime || 0;
+    this.heroRecoil = 1.0;
 
     // Hero Base Center Origin
     const heroX = this.width / 2;
@@ -4349,38 +3973,16 @@ class DesertBattleEngine {
 
   // 2D CANVAS PIPELINE (PIXEL ART WEAPONS, PROJECTILES, MONSTERS & EFFECTS)
   renderCanvas(ctx) {
-    const bgImg = this.sprites ? this.sprites.bg_battle_desert : null;
-    if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
-      ctx.drawImage(bgImg, 0, 0, this.width, this.height);
-    } else if (this.desertPattern) {
-      ctx.fillStyle = this.desertPattern;
-      ctx.fillRect(0, 0, this.width, this.height);
+    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.drawDesertBackdrop === 'function') {
+      OutpostSprites.drawDesertBackdrop(ctx, this.width, this.height, this.gameTime || 0);
     } else {
       this.clearCanvas();
     }
-
-    // Desert decorations (Pixel Art Props from Hugging Face Dataset)
-    const cactus = this.sprites ? this.sprites.cactus : null;
-    if (cactus && cactus.complete) {
-      ctx.drawImage(cactus, 15, 120, 36, 36);
-      ctx.drawImage(cactus, this.width - 50, 210, 36, 36);
-    } else {
-      ctx.fillStyle = '#15803d';
-      ctx.fillRect(25, 140, 12, 22);
-      ctx.fillRect(this.width - 45, 230, 12, 22);
+    if (this.heroRecoil > 0) {
+      this.heroRecoil = Math.max(0, this.heroRecoil - 0.08);
     }
 
-    const rock = this.sprites ? this.sprites.rock : null;
-    if (rock && rock.complete) {
-      ctx.drawImage(rock, 20, 290, 32, 32);
-      ctx.drawImage(rock, this.width - 52, 95, 32, 32);
-    } else {
-      ctx.fillStyle = '#78716c';
-      ctx.fillRect(35, 310, 16, 12);
-      ctx.fillRect(this.width - 50, 110, 16, 12);
-    }
-
-    // 2D Pixel Art Defense Barrier (Yêu cầu 3: Hiển thị thanh lành lặn hoặc thanh bị vỡ kèm thanh Giáp Ảo)
+    // Defense Barrier (Spike Barricade with Virtual Shield & Recharge Bar)
     const barrierItems = this.state.backpackItems.filter(i => i.type === 'barrier');
     if (barrierItems.length > 0) {
       const sortedBarriers = [...barrierItems].sort((a, b) => (b.tier || 1) - (a.tier || 1));
@@ -4391,24 +3993,31 @@ class DesertBattleEngine {
 
       ctx.save();
       const isBroken = (this.barrierBroken === true);
-      const barSpr = isBroken ? (this.sprites.barrier_broken || this.sprites.barrier_lv1) : (this.sprites[`barrier_lv${maxTier}`] || this.sprites.barrier_lv1);
-
-      const segW = 32;
+      const pal = typeof OutpostSprites !== 'undefined' ? OutpostSprites.getTierPalette(maxTier) : { primary: '#f59e0b', dark: '#78350f' };
+      const segW = 28;
       const segCount = Math.ceil(barW / segW);
       for (let s = 0; s < segCount; s++) {
         const segX = startX + s * segW;
-        if (barSpr && barSpr.complete && barSpr.naturalWidth > 0) {
-          ctx.drawImage(barSpr, segX, barY - 14, segW, 28);
+        if (isBroken) {
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(segX + 2, barY - 2, segW - 8, 5);
         } else {
-          ctx.fillStyle = isBroken ? '#475569' : '#ea580c';
-          ctx.fillRect(segX, barY - 2, segW - 2, 6);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(segX, barY - 3, segW - 2, 7);
+          ctx.fillStyle = pal.primary;
+          ctx.fillRect(segX + 2, barY - 1, segW - 6, 3);
+          ctx.beginPath();
+          ctx.moveTo(segX + segW * 0.5 - 3, barY - 3);
+          ctx.lineTo(segX + segW * 0.5, barY - 9);
+          ctx.lineTo(segX + segW * 0.5 + 3, barY - 3);
+          ctx.closePath();
+          ctx.fill();
         }
       }
 
-      // Thanh Giáp Ảo hoặc Đếm ngược hồi phục phía trên rào chắn
-      const meterW = 120;
+      const meterW = 130;
       const meterX = (this.width - meterW) / 2;
-      const meterY = barY - 18;
+      const meterY = barY - 20;
 
       ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
       ctx.fillRect(meterX, meterY, meterW, 6);
@@ -4421,7 +4030,10 @@ class DesertBattleEngine {
         ctx.font = 'bold 9px sans-serif';
         ctx.fillStyle = '#38bdf8';
         ctx.textAlign = 'center';
-        ctx.fillText(`[GIÁP RÀO] ${Math.ceil(this.barrierShield)}/${this.barrierMaxShield}`, this.width / 2, meterY - 3);
+        const armorLbl = typeof t === 'function'
+          ? t('battle.barrier_armor', `[BARRIER] ${Math.ceil(this.barrierShield)}/${this.barrierMaxShield}`, { cur: Math.ceil(this.barrierShield), max: this.barrierMaxShield })
+          : `[BARRIER] ${Math.ceil(this.barrierShield)}/${this.barrierMaxShield}`;
+        ctx.fillText(armorLbl, this.width / 2, meterY - 3);
       } else if (isBroken) {
         const rechargePct = Math.max(0, Math.min(1.0, (this.barrierRechargeTime - this.barrierRechargeTimer) / (this.barrierRechargeTime || 1)));
         ctx.fillStyle = '#f59e0b';
@@ -4430,12 +4042,16 @@ class DesertBattleEngine {
         ctx.font = 'bold 9px sans-serif';
         ctx.fillStyle = '#fbbf24';
         ctx.textAlign = 'center';
-        ctx.fillText(`[BỊ VỠ] Hồi sau ${Math.ceil(this.barrierRechargeTimer)}s (Vẫn làm chậm)`, this.width / 2, meterY - 3);
+        const secLeft = Math.ceil(this.barrierRechargeTimer);
+        const brokenLbl = typeof t === 'function'
+          ? t('battle.barrier_broken', `[BROKEN] Rebuilds in ${secLeft}s (Still slows)`, { sec: secLeft })
+          : `[BROKEN] Rebuilds in ${secLeft}s (Still slows)`;
+        ctx.fillText(brokenLbl, this.width / 2, meterY - 3);
       }
       ctx.restore();
     }
 
-    // Ground Fire Zones (Yêu cầu 3 & 4: Vùng lửa mở rộng trực quan thấy rõ bằng mắt thường theo bán kính fz.radius)
+    // Ground Fire Zones
     if (this.fireZones) {
       this.fireZones.forEach(fz => {
         const fAlpha = Math.min(1.0, fz.life / fz.maxLife);
@@ -4443,45 +4059,30 @@ class DesertBattleEngine {
         ctx.globalAlpha = fAlpha;
 
         const radX = fz.radius;
-        const radY = fz.radius * 0.65; // Phối cảnh 2D sa mạc nghiêng
+        const radY = fz.radius * 0.65;
+        const flicker = Math.sin((this.gameTime || 0) * 14 + fz.x) * 0.08;
 
-        // 1. Vùng cháy loang dither pixel dưới mặt đất mở rộng đúng kích thước radX, radY
-        ctx.fillStyle = (Math.floor(Date.now() / 150) % 2 === 0) ? 'rgba(239, 68, 68, 0.28)' : 'rgba(249, 115, 22, 0.22)';
+        const fireGrad = ctx.createRadialGradient(fz.x, fz.y, radX * 0.15, fz.x, fz.y, radX);
+        fireGrad.addColorStop(0, `rgba(254, 240, 138, ${0.55 + flicker})`);
+        fireGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.42)');
+        fireGrad.addColorStop(1, 'rgba(239, 68, 68, 0.05)');
+        ctx.fillStyle = fireGrad;
         ctx.beginPath();
         ctx.ellipse(fz.x, fz.y, radX, radY, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
-
-        // 2. Sprite ngọn lửa 2D pixel scale chính xác theo vùng cháy thực tế
-        const fireSpr = this.sprites ? this.sprites.prop_fire_zone : null;
-        if (fireSpr && fireSpr.complete && fireSpr.naturalWidth > 0) {
-          const fw = radX * 2.1;
-          const fh = radY * 2.1;
-          ctx.drawImage(fireSpr, fz.x - fw / 2, fz.y - fh / 2, fw, fh);
-        } else {
-          ctx.fillStyle = '#f97316';
-          ctx.fillRect(fz.x - radX, fz.y - radY, radX * 2, radY * 2);
-        }
         ctx.restore();
       });
     }
 
-    // Hero Platform & Turret at Bottom Center (Yêu cầu 3: 100% 2D Pixel Art, Không dùng Emoji Cowboy hay vector arc)
+    // Animated Hero Commander & Steel Bunker
     const heroX = this.width / 2;
     const heroY = this.height - 35;
-
-    // Defense Bunker Platform
-    const bunker = this.sprites ? this.sprites.prop_bunker : null;
-    if (bunker && bunker.complete && bunker.naturalWidth > 0) {
-      ctx.drawImage(bunker, heroX - 32, heroY - 8, 64, 48);
-    }
-    // 2D Pixel Art Mafia Commander Sprite
-    const commanderSpr = this.sprites ? this.sprites.hero_commander : null;
-    if (commanderSpr && commanderSpr.complete && commanderSpr.naturalWidth > 0) {
-      ctx.drawImage(commanderSpr, heroX - 18, heroY - 26, 36, 36);
+    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.drawHeroAndBunker === 'function') {
+      OutpostSprites.drawHeroAndBunker(ctx, heroX, heroY, this.gameTime || 0, this.heroRecoil || 0);
     }
 
     // RENDER LASER BEAMS: MÀU SẮC & KÍCH THƯỚC THAY ĐỔI THEO TIER (YÊU CẦU 5)
@@ -4537,54 +4138,54 @@ class DesertBattleEngine {
       ctx.restore();
     });
 
-    // Render Projectiles (Yêu cầu 2: Mỗi cấp độ lv1..7 bắn ra đúng sprite của cấp độ đó)
+    // Render Projectiles (Clean Tier-Colored Bolts, Spinning Daggers & Tracers)
     this.projectiles.forEach(p => {
       ctx.save();
       ctx.translate(p.x, p.y);
       const tier = p.tier || 1;
+      const pal = typeof OutpostSprites !== 'undefined' ? OutpostSprites.getTierPalette(tier) : { primary: '#fbbf24', accent: '#ffffff', glow: '#f59e0b' };
 
-      let spr = null;
       if (p.type === 'bow') {
-        spr = this.sprites[`proj_arrow_lv${tier}`] || this.sprites.proj_arrow || this.sprites[`bow_lv${tier}`];
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI * 0.75;
-        ctx.rotate(angle);
-        if (spr && spr.complete && spr.naturalWidth > 0) {
-          ctx.drawImage(spr, -14, -14, 28, 28);
-        }
-      } else if (p.type === 'dagger') {
-        spr = this.sprites[`dagger_lv${tier}`] || this.sprites.proj_dagger;
-        p.spinAngle = (p.spinAngle || 0) + 0.35;
-        ctx.rotate(p.spinAngle);
-        if (spr && spr.complete && spr.naturalWidth > 0) {
-          ctx.drawImage(spr, -14, -14, 28, 28);
-        }
-      } else if (p.type === 'firearm') {
-        spr = this.sprites[`proj_bullet_lv${tier}`] || this.sprites.proj_bullet;
         const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
         ctx.rotate(angle);
-
-        // Tracer line matching tier color
-        const tracerColors = [
-          'rgba(245, 158, 11, 0.7)',
-          'rgba(226, 232, 240, 0.8)',
-          'rgba(56, 189, 248, 0.9)',
-          'rgba(192, 132, 252, 0.9)',
-          'rgba(239, 68, 68, 0.9)',
-          'rgba(249, 115, 22, 0.9)',
-          'rgba(251, 191, 36, 1.0)'
-        ];
-        ctx.strokeStyle = tracerColors[tier - 1] || 'rgba(56, 189, 248, 0.85)';
-        ctx.lineWidth = 2 + tier * 0.3;
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(0, 4);
-        ctx.lineTo(0, 14 + tier * 2);
+        ctx.moveTo(0, 10);
+        ctx.lineTo(0, -10);
         ctx.stroke();
-
+        ctx.fillStyle = pal.primary;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(4, -7);
+        ctx.lineTo(-4, -7);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.type === 'dagger') {
+        const spr = this.getGearSpriteImg('dagger', tier);
+        p.spinAngle = (p.spinAngle || 0) + 0.38;
+        ctx.rotate(p.spinAngle);
         if (spr && spr.complete && spr.naturalWidth > 0) {
-          ctx.drawImage(spr, -11, -11, 22, 22);
+          ctx.drawImage(spr, -13, -13, 26, 26);
+        } else {
+          ctx.fillStyle = pal.primary;
+          ctx.fillRect(-3, -10, 6, 20);
         }
+      } else if (p.type === 'firearm') {
+        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
+        ctx.rotate(angle);
+        ctx.strokeStyle = pal.glow;
+        ctx.lineWidth = 2 + Math.min(2, tier * 0.2);
+        ctx.beginPath();
+        ctx.moveTo(0, 2);
+        ctx.lineTo(0, 16);
+        ctx.stroke();
+        ctx.fillStyle = pal.accent;
+        ctx.beginPath();
+        ctx.ellipse(0, -3, 2.8, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
       } else {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = pal.primary;
         ctx.fillRect(-4, -4, 8, 8);
       }
       ctx.restore();
@@ -4594,7 +4195,7 @@ class DesertBattleEngine {
     if (this.placedMines) {
       this.placedMines.forEach(mine => {
         ctx.save();
-        const mSpr = this.sprites[`landmine_lv${mine.tier || 1}`];
+        const mSpr = this.getGearSpriteImg('landmine', mine.tier || 1);
         if (mSpr && mSpr.complete && mSpr.naturalWidth > 0) {
           ctx.drawImage(mSpr, mine.x - 12, mine.y - 12, 24, 24);
         } else {
@@ -4607,7 +4208,7 @@ class DesertBattleEngine {
       });
     }
 
-    // Render Tesla Bolts (Sấm sét Tesla chuỗi mắt xích)
+    // Render Tesla Bolts
     if (this.teslaBolts) {
       this.teslaBolts.forEach(tb => {
         if (!tb.points || tb.points.length < 2) return;
@@ -4637,7 +4238,7 @@ class DesertBattleEngine {
         ctx.save();
         ctx.translate(c.currentX, c.currentY);
         ctx.rotate(c.rotation);
-        const cSpr = this.sprites[`cryo_grenade_lv${c.tier || 1}`];
+        const cSpr = this.getGearSpriteImg('cryo_grenade', c.tier || 1);
         if (cSpr && cSpr.complete && cSpr.naturalWidth > 0) {
           ctx.drawImage(cSpr, -14, -14, 28, 28);
         } else {
@@ -4652,16 +4253,16 @@ class DesertBattleEngine {
     if (this.mortarShells) {
       this.mortarShells.forEach(ms => {
         ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.beginPath();
         ctx.ellipse(ms.currentX, ms.targetY, 12, 6, 0, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.translate(ms.currentX, ms.currentY);
         ctx.rotate(ms.rotation);
-        const msSpr = this.sprites[`mortar_lv${ms.tier || 1}`];
+        const msSpr = this.getGearSpriteImg('mortar', ms.tier || 1);
         if (msSpr && msSpr.complete && msSpr.naturalWidth > 0) {
-          ctx.drawImage(msSpr, -16, -16, 32, 32);
+          ctx.drawImage(msSpr, -15, -15, 30, 30);
         } else {
           ctx.fillStyle = '#f59e0b';
           ctx.fillRect(-10, -10, 20, 20);
@@ -4678,27 +4279,25 @@ class DesertBattleEngine {
         const drX = this.width / 2 + Math.cos(droneAngle) * 55;
         const drY = this.height - 75 + Math.sin(droneAngle) * 20;
         ctx.save();
-        const drSpr = this.sprites[`drone_lv${dr.tier || 1}`];
+        const drSpr = this.getGearSpriteImg('drone', dr.tier || 1);
         if (drSpr && drSpr.complete && drSpr.naturalWidth > 0) {
           ctx.drawImage(drSpr, drX - 16, drY - 16, 32, 32);
         } else {
           ctx.fillStyle = '#3b82f6';
           ctx.fillRect(drX - 10, drY - 10, 20, 20);
         }
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(drX - 3, drY + 8, 6, 4);
         ctx.restore();
       });
     }
 
-    // Molotov Arc Lobs (Yêu cầu 2: Quăng chai molotov tương ứng đúng tier lv1..7)
+    // Molotov Arc Lobs
     if (this.molotovLobs) {
       this.molotovLobs.forEach(m => {
         ctx.save();
         ctx.translate(m.currentX, m.currentY);
         ctx.rotate(m.rotation);
         const mTier = m.tier || 1;
-        const mSpr = this.sprites[`molotov_lv${mTier}`] || this.sprites.proj_molotov;
+        const mSpr = this.getGearSpriteImg('molotov', mTier);
         if (mSpr && mSpr.complete && mSpr.naturalWidth > 0) {
           ctx.drawImage(mSpr, -14, -14, 28, 28);
         }
@@ -4706,81 +4305,27 @@ class DesertBattleEngine {
       });
     }
 
-    // Render Enemies (Pixel Art Monsters & Bosses from Dataset)
+    // Render Animated Enemies & Stage Bosses
+    const curStage = (this.meta && this.meta.selectedStage ? this.meta.selectedStage : 1);
     this.enemies.forEach(e => {
-      ctx.save();
-      if (e.type === 'boss') {
-        const pulse = (Math.sin((this.gameTime || 0) * 6) + 1) * 0.5;
-        ctx.fillStyle = `rgba(168, 85, 247, ${0.18 + pulse * 0.22})`;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius + 14 + pulse * 10, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (e.shieldHp > 0) {
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 4;
-          ctx.setLineDash([8, 4]);
-          ctx.beginPath();
-          ctx.arc(e.x, e.y, e.radius + 8, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
+      if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.drawEnemy === 'function') {
+        OutpostSprites.drawEnemy(ctx, e, this.gameTime || 0, curStage);
       }
-
-      if (e.hitFlash > 0) {
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius + 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      const spriteImg = this.getEnemySprite(e);
-      if (spriteImg && spriteImg.complete && spriteImg.naturalWidth > 0) {
-        const sz = e.radius * 2.3;
-        ctx.drawImage(spriteImg, e.x - sz / 2, e.y - sz / 2, sz, sz);
-      } else {
-        ctx.fillStyle = e.color;
-        ctx.beginPath();
-        ctx.arc(e.x, e.y, e.radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.font = `${e.radius * 1.3}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(e.icon, e.x, e.y);
-      }
-
-      // HP bar
-      const barW = e.radius * 2.2;
-      const hpPct = Math.max(0, e.hp / e.maxHp);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-      ctx.fillRect(e.x - barW / 2, e.y - e.radius - 8, barW, 4);
-      ctx.fillStyle = (e.type === 'boss') ? '#a855f7' : '#22c55e';
-      ctx.fillRect(e.x - barW / 2, e.y - e.radius - 8, barW * hpPct, 4);
-      ctx.restore();
     });
 
-    // Render Boss & Monster Enemy Projectiles (Pixel Art Rocket / Plasma Blast)
+    // Render Enemy Projectiles
     if (this.bossBullets) {
       this.bossBullets.forEach(bb => {
         ctx.save();
         ctx.translate(bb.x, bb.y);
-        const bAngle = Math.atan2(bb.vy, bb.vx) + Math.PI / 2;
-        ctx.rotate(bAngle);
-
-        const bSpr = bb.isRocket ? (this.sprites.proj_missile || this.sprites.proj_bullet_glowing) : this.sprites.proj_bullet_glowing;
-        if (bSpr && bSpr.complete && bSpr.naturalWidth > 0) {
-          ctx.drawImage(bSpr, -10, -10, 20, 20);
-        } else {
-          ctx.fillStyle = bb.color || '#ef4444';
-          ctx.beginPath();
-          ctx.arc(0, 0, bb.radius || 6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(0, 0, (bb.radius || 6) * 0.45, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.fillStyle = bb.color || '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, 0, bb.radius || 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, (bb.radius || 6) * 0.45, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       });
     }
@@ -5196,12 +4741,6 @@ class AppController {
     } catch(e) {}
   }
 
-  openTutorial() {
-    // If user clicks ?, open interactive gameplay walkthrough directly
-    document.getElementById('modal-tutorial')?.classList.add('hidden');
-    this.startGameplayTutorial(true);
-  }
-
   closeTutorial() {
     document.getElementById('modal-tutorial')?.classList.add('hidden');
     try {
@@ -5293,9 +4832,10 @@ class AppController {
   saveToYouTubeCloud() {
     try {
       if (typeof window !== 'undefined' && window.YT && window.YT.playable && typeof window.YT.playable.saveData === 'function') {
-        const code = this.generateSaveCode();
+        const code = this.meta ? this.meta.generateSaveCode() : '';
+        if (!code) return;
         window.YT.playable.saveData(code).then(() => {
-          console.log('[YouTube Playables] Đồng bộ Cloud Save thành công');
+          console.log('[YouTube Playables] Cloud Save synced');
         }).catch(err => {
           console.warn('[YouTube Playables] saveData error:', err);
         });
@@ -5379,79 +4919,6 @@ class AppController {
         .replace(/\{cost\}/g, actualCost)
         .replace(/\{val\}/g, actualCost);
     }
-    const isEn = (typeof currentLang !== 'undefined' ? currentLang : 'en') === 'en';
-    if (isEn && typeof translatedMsg === 'string') {
-      if (typeof TOAST_TRANSLATION_FALLBACKS === 'object' && TOAST_TRANSLATION_FALLBACKS[translatedMsg]) {
-        translatedMsg = TOAST_TRANSLATION_FALLBACKS[translatedMsg];
-      } else {
-        // Universal dynamic regex translation for all dynamic messages
-        let m = translatedMsg;
-        m = m.replace(/^🔄 Tự động bán (\d+) món cũ \(\+(\d+) \$\) → Roll 3 món mới!$/, '🔄 Auto-sold $1 old items (+$2 $) → Rolled 3 new items!');
-        m = m.replace(/^👉 Đã chọn (.+?): Chạm ô trong vali hoặc kéo thả để trang bị!$/, '👉 Selected $1: Tap cell in suitcase or drag to equip!');
-        m = m.replace(/^▶️? Tiếp tục trận đấu!?$/, '▶️ Resuming battle!');
-        m = m.replace(/^Tiếp tục chiến đấu Wave (\d+)!$/, 'Resuming battle Wave $1!');
-        m = m.replace(/^🎁 Đã nhận thưởng \[(.+?)\]!$/, '🎁 Claimed milestone [$1]!');
-        m = m.replace(/^📥 Đã cất (.+?) vào Hàng Dự Bị #(\d+)$/, '📥 Stored $1 into Stash Slot #$2');
-        m = m.replace(/^✨ Hợp nhất (.+?) lên ★(\d+) tại Hàng Dự Bị!$/, '✨ Merged $1 to ★$2 in Stash!');
-        m = m.replace(/^🔄 Đã hoán đổi vị trí Ô #(\d+) và Ô #(\d+)!$/, '🔄 Swapped Slot #$1 and Slot #$2!');
-        m = m.replace(/^🗺️ Đã mở rộng thêm \+(\d+) ô vali!$/, '🗺️ Expanded suitcase grid by +$1 slots!');
-        m = m.replace(/^🎉 Vali đã mở rộng tối đa \(49\/49 ô\)! Bỏ roll ra ô đất mới\.$/, '🎉 Suitcase is fully expanded (49/49 cells)! Land tiles removed from shop rolls.');
-        m = m.replace(/^⚠️ Vali đã mở rộng tối đa! Hãy kéo vào ô đỏ để bán\.$/, '⚠️ Suitcase is already fully expanded! Drag to red zone to sell.');
-        m = m.replace(/^✨ Hợp nhất (.+?) lên ★(\d+)!$/, '✨ Merged $1 to ★$2!');
-        m = m.replace(/^\[Đã Bán\] (.+?) từ vali: \+(\d+) \$$/, '[Sold] $1 from suitcase: +$2 $');
-        m = m.replace(/^\[Đã Bán\] (.+?): \+(\d+) \$$/, '[Sold] $1: +$2 $');
-        m = m.replace(/^CHIẾN CÔNG BOSS WAVE (\d+)! Nhận: \+(\d+) \$ \(Gồm \+(\d+) \$ Thưởng Lũy Tiến Boss\)$/, 'BOSS DEFEATED WAVE $1! +$2 $ (Includes +$3 $ Boss Bonus)');
-        m = m.replace(/^Hoàn thành Wave (\d+)! Thưởng: \+(\d+) \$ \(Money\)$/, 'Wave $1 Clear! Reward: +$2 $ (Cash)');
-        m = m.replace(/^🔓 Đã giải mã bí mật nội tại của (.+?)!$/, '🔓 Decoded passives for $1!');
-        m = m.replace(/^🎉 Đã nhận \+(\d+) \$ và toàn bộ Mảnh Nguyên Liệu!$/, '🎉 Claimed +$1 $ and all Material Fragments!');
-        m = m.replace(/^🎁 Đã thu hoạch \+(\d+) \$ và các Mảnh Nguyên Liệu chiến dịch!$/, '🎁 Harvested +$1 $ and run fragments!');
-        m = m.replace(/^Quảng cáo đang hồi chiêu! Vui lòng chờ (.+?) nữa\.$/, 'Ad is on cooldown! Please wait $1.');
-        m = m.replace(/^⚠️ Cần (\d+) \$ để Roll 3 trang bị!$/, '⚠️ Need $1 $ to Roll 3 items!');
-        m = m.replace(/^⚠️ Không thể lưu dữ liệu: (.+)$/, '⚠️ Failed to save data: $1');
-        m = m.replace(/^⚠️ Hãy kéo ít nhất 1 vũ khí vào vali trước khi Fight!$/, '⚠️ Drag at least 1 weapon into suitcase before Fighting!');
-        m = m.replace(/^⏸️ Đã tạm dừng trận đấu! Hãy sắp xếp lại vali rồi bấm Tiếp Tục!$/, '⏸️ Match paused! Reorganize suitcase and tap Resume!');
-        m = m.replace(/^💾 Đã lưu tiến độ ván đấu vào bộ nhớ máy!$/, '💾 Match progress saved to local storage!');
-        m = m.replace(/^🚪 Đã trở về Lobby chính$/, '🚪 Returned to Main Lobby');
-        m = m.replace(/^💖 Đã hồi sinh 100% Sinh lực & Khiên! Tiếp tục chiến đấu!$/, '💖 Revived 100% HP & Shield! Continue fighting!');
-        m = m.replace(/^🎉 ĐẠT WAVE 10: ĐÃ MỞ KHÓA \[(.+?)\] & \[(.+?)\]!$/, '🎉 REACHED WAVE 10: UNLOCKED [$1] & [$2]!');
-        m = m.replace(/^🎉 PHÁ ĐẢO MÀN 1: ĐÃ MỞ KHÓA \[(.+?)\] & \[(.+?)\]!$/, '🎉 STAGE 1 CLEARED: UNLOCKED [$1] & [$2]!');
-        m = m.replace(/^🎉 CHIẾN CÔNG 2 BOSS: ĐÃ MỞ KHÓA \[(.+?)\] & \[(.+?)\]!$/, '🎉 2 BOSS DEFEATED: UNLOCKED [$1] & [$2]!');
-        m = m.replace(/^✅ Đã thêm trang bị mới vào Bộ Trang Bị & Hàng Chờ!$/, '✅ Added new gear to Loadout & Stash!');
-        m = m.replace(/^💾 Đã lưu dữ liệu! Bạn có thể sao chép Mã Lưu để dùng trên thiết bị khác\.$/, '💾 Data saved! You can copy Save Code to play on another device.');
-        m = m.replace(/^📋 ĐÃ SAO CHÉP MÃ LƯU VÀO CLIPBOARD! Hãy dán vào ghi chú hoặc gửi sang máy khác\.$/, '📋 COPIED SAVE CODE TO CLIPBOARD! Paste into notes or transfer to another device.');
-        m = m.replace(/^⚠️ Hãy bôi đen và nhấn Ctrl\+C để sao chép mã!$/, '⚠️ Highlight and press Ctrl+C to copy code!');
-        m = m.replace(/^⚠️ Vui lòng dán mã tiến trình vào ô trước khi nạp!$/, '⚠️ Please paste save code into box before importing!');
-        m = m.replace(/^Đã chọn Chế độ Hardcore: Khóa bán trang bị từ vali!$/, 'Hardcore Mode: Selling gear from suitcase is disabled!');
-        m = m.replace(/^Đã chọn Chế độ Thường: Cho phép bán trang bị trong vali!$/, 'Normal Mode: Selling gear from suitcase is allowed!');
-        m = m.replace(/^⚠️ Không thể dời sang trái nữa \(chạm mép\)!$/, '⚠️ Cannot shift left (grid boundary)!');
-        m = m.replace(/^⚠️ Không thể dời sang phải nữa \(chạm mép\)!$/, '⚠️ Cannot shift right (grid boundary)!');
-        m = m.replace(/^⚠️ Không thể dời lên trên nữa \(chạm mép\)!$/, '⚠️ Cannot shift up (grid boundary)!');
-        m = m.replace(/^⚠️ Không thể dời xuống dưới nữa \(chạm mép\)!$/, '⚠️ Cannot shift down (grid boundary)!');
-        m = m.replace(/^⚠️ Không đủ năng lượng! Hãy nạp thêm hoặc đợi hồi phục\.$/, '⚠️ Not enough energy! Refill or wait for recharge.');
-        m = m.replace(/^⚠️ Hãy chọn ít nhất 1 trang bị vào Bộ Trang Bị trước khi ra trận!$/, '⚠️ Equip at least 1 weapon in Loadout before battle!');
-        m = m.replace(/^🎁 Đã nhận Thưởng Tuần: \+50 Kim Cương & \+1\.000 Vàng!$/, '🎁 Claimed Weekly Reward: +50 Diamonds & +1,000 Gold!');
-        m = m.replace(/^ℹ️ Bạn đã nhận thưởng tuần này rồi! Vui lòng quay lại tuần sau\.$/, 'ℹ️ You already claimed this week reward! Return next week.');
-        m = m.replace(/^\[Quảng Cáo\] Nhận \+10 Năng Lượng! Hồi chiêu 5 phút bắt đầu\.$/, '[Ad] +10 Energy received! 5m cooldown started.');
-        m = m.replace(/^\[Quảng Cáo\] Nhận \+10 Kim Cương! Hồi chiêu 5 phút bắt đầu\.$/, '[Ad] +10 Diamonds received! 5m cooldown started.');
-        m = m.replace(/^\[Tốc Độ\] Đã kích hoạt Tốc độ x3 cho cả ván chơi!$/, '[Speed] 3x Speed activated for this match!');
-        m = m.replace(/^⚠️ Bạn phải mở khóa Tốc độ x3 trước khi mở x5!$/, '⚠️ Unlock 3x Speed before enabling 5x!');
-        m = m.replace(/^🔥 Đã mở khóa Siêu Tốc x5 cho cả ván chơi!$/, '🔥 5x Super Speed unlocked for this match!');
-        m = m.replace(/^Đã chuyển sang chế độ đồ họa Tiết Kiệm$/, 'Switched to Battery Saver Graphics Mode');
-        m = m.replace(/^Đã kích hoạt hiệu ứng đồ họa Tối Đa HD$/, 'Activated Ultra HD Combat VFX');
-        m = m.replace(/^⚠️ Ô dự bị này đang bị khóa!$/, '⚠️ This stash slot is locked!');
-        m = m.replace(/^⚠️ Mảnh đất chỉ có thể ghép vào vali, không thể lưu ở hàng chờ!$/, '⚠️ Land tiles can only be placed on suitcase grid!');
-        m = m.replace(/^⚠️ Ô dự bị này đã có trang bị khác loại! Hãy chọn ô trống\.$/, '⚠️ Slot has different item type! Choose empty slot.');
-        m = m.replace(/^⚠️ Mảnh đất phải nằm trọn trong bảng 7x7 và kết nối với ô đã mở!$/, '⚠️ Land tile must fit in 7x7 grid and connect to open cells!');
-        m = m.replace(/^⚠️ Vùng này chưa mở khóa ô hoặc nằm ngoài vali!$/, '⚠️ Locked cell or outside suitcase grid!');
-        m = m.replace(/^⚠️ Không thể hoán đổi: Vướng trang bị khác hoặc lệch kích thước ô!$/, '⚠️ Cannot swap: Mismatched size or blocked!');
-        m = m.replace(/^⚠️ Vị trí này đã có trang bị! Hãy kéo vào ô trống hoặc ghép cùng loại\.$/, '⚠️ Cell occupied! Drag to empty cell or merge matching gear.');
-        m = m.replace(/^⚠️ Vị trí này vướng nhiều trang bị khác, không thể đặt!$/, '⚠️ Blocked by multiple items, cannot place!');
-        m = m.replace(/^🚫 Chế độ Hardcore: Không thể bán trang bị trong vali!$/, '🚫 Hardcore Mode: Cannot sell gear inside suitcase!');
-        m = m.replace(/^\[Mở Khóa\] Hàng dự bị #(\d+) bằng (\d+) \$!$/, '[Unlocked] Stash Slot #$1 for $2 $!');
-        m = m.replace(/^⚠️ Cần (\d+) \$ trong ván để mở ô này!$/, '⚠️ Need $1 $ in this match to unlock slot!');
-        translatedMsg = m;
-      }
-    }
     toast.textContent = translatedMsg;
     toast.className = 'game-toast show';
     clearTimeout(this.toastTimer);
@@ -5530,7 +4997,7 @@ class AppController {
       } else {
         this.battle.state.isPaused = false;
         this.isAdjustingMidWave = false;
-        this.showToast(`Tiếp tục chiến đấu Wave ${this.run.wave}!`);
+        this.showToast(typeof t === 'function' ? t('toast.resume_wave', `Resuming battle Wave ${this.run.wave}!`, { wave: this.run.wave }) : `Resuming battle Wave ${this.run.wave}!`);
       }
     }
   }
@@ -5569,14 +5036,14 @@ class AppController {
       { id: 'b1', target: 1, current: this.meta.bossKills, icon: 'assets/icons/gem.png', reward: '+20 Kim Cương & +20 Mảnh Áo Giáp', claimFn: () => { this.meta.gems += 20; this.meta.materials.vest = (this.meta.materials.vest || 0) + 20; } },
       { id: 'w8', target: 8, current: this.meta.maxWave, icon: 'assets/icons/gold_coin.png', reward: '+800 Vàng & +25 Mảnh Khiên', claimFn: () => { this.meta.cash += 800; this.meta.materials.shield = (this.meta.materials.shield || 0) + 25; } },
       { id: 'w10', target: 10, current: this.meta.maxWave, icon: 'assets/icons/gold_coin.png', reward: '+1.000 Vàng & +30 Mảnh Bom Xăng', claimFn: () => { this.meta.cash += 1000; this.meta.materials.molotov = (this.meta.materials.molotov || 0) + 30; } },
-      { id: 'b2', target: 2, current: this.meta.bossKills, icon: 'assets/weapons/bow_lv1.png', reward: '+35 Kim Cương & +30 Mảnh Cung Nỏ', claimFn: () => { this.meta.gems += 35; this.meta.materials.bow = (this.meta.materials.bow || 0) + 30; } },
+      { id: 'b2', target: 2, current: this.meta.bossKills, icon: getGearIconPath('bow', 1), reward: '+35 Kim Cương & +30 Mảnh Cung Nỏ', claimFn: () => { this.meta.gems += 35; this.meta.materials.bow = (this.meta.materials.bow || 0) + 30; } },
       { id: 'w13', target: 13, current: this.meta.maxWave, icon: 'assets/icons/gold_coin.png', reward: '+1.200 Vàng & +35 Mảnh Pháo Laser', claimFn: () => { this.meta.cash += 1200; this.meta.materials.laser = (this.meta.materials.laser || 0) + 35; } },
       { id: 'w15', target: 15, current: this.meta.maxWave, icon: 'assets/icons/chest_gold.png', reward: 'Hòm Hoàng Kim Bố Già (+120 Mảnh) & +2.000 Vàng & +50 💎', claimFn: () => { this.meta.cash += 2000; this.meta.gems += 50; this.meta.materials.bow = (this.meta.materials.bow || 0) + 60; this.meta.materials.laser = (this.meta.materials.laser || 0) + 60; } },
       { id: 'w20', target: 20, current: this.meta.maxWave, icon: 'assets/icons/chest_gold.png', reward: '+3.500 Vàng & +80 Kim Cương', claimFn: () => { this.meta.cash += 3500; this.meta.gems += 80; } },
       { id: 'w25', target: 25, current: this.meta.maxWave, icon: 'assets/icons/chest_gold.png', reward: '+5.000 Vàng & +120 Kim Cương', claimFn: () => { this.meta.cash += 5000; this.meta.gems += 120; } },
       { id: 'w30', target: 30, current: this.meta.maxWave, icon: 'assets/icons/chest_gold.png', reward: '+8.000 Vàng & +200 Kim Cương', claimFn: () => { this.meta.cash += 8000; this.meta.gems += 200; } },
       { id: 'w35', target: 35, current: this.meta.maxWave, icon: 'assets/icons/chest_gold.png', reward: '+15.000 Vàng & +500 Kim Cương', claimFn: () => { this.meta.cash += 15000; this.meta.gems += 500; } },
-      { id: 'k50', target: 50, current: this.meta.monsterKills, icon: 'assets/icons/chest_wood.png', reward: '+300 Vàng & +15 Mảnh Rào Chắn', claimFn: () => { this.meta.cash += 300; this.meta.materials.barrier = (this.meta.barrier || 0) + 15; } },
+      { id: 'k50', target: 50, current: this.meta.monsterKills, icon: 'assets/icons/chest_wood.png', reward: '+300 Vàng & +15 Mảnh Rào Chắn', claimFn: () => { this.meta.cash += 300; this.meta.materials.barrier = (this.meta.materials.barrier || 0) + 15; } },
       { id: 'k150', target: 150, current: this.meta.monsterKills, icon: 'assets/icons/chest_silver.png', reward: '+600 Vàng & +25 Mảnh Thắt Lưng', claimFn: () => { this.meta.cash += 600; this.meta.materials.belt = (this.meta.materials.belt || 0) + 25; } },
       { id: 'k300', target: 300, current: this.meta.monsterKills, icon: 'assets/icons/chest_gold.png', reward: '+50 Kim Cương & Hòm Bạc Tinh Anh', claimFn: () => { this.meta.gems += 50; this.meta.materials.bow = (this.meta.materials.bow || 0) + 35; this.meta.materials.laser = (this.meta.materials.laser || 0) + 35; } }
     ];
@@ -5781,11 +5248,13 @@ class AppController {
   renderGiantBoss() {
     const stage = BOSS_LIST[this.currentBossIndex];
     if (!stage) return;
-    this.meta.selectedStage = stage.stage;
-    this.meta.save();
 
     const stageNum = stage.stage;
     const isStageUnlocked = stageNum <= (this.meta.unlockedStage || 1);
+    if (isStageUnlocked && this.meta.selectedStage !== stage.stage) {
+      this.meta.selectedStage = stage.stage;
+      this.meta.save();
+    }
 
     const btnEnter = document.getElementById('btn-enter-run');
     const titleEl = document.getElementById('btn-battle-title-el');
@@ -5812,9 +5281,10 @@ class AppController {
       if (traitCardEl) traitCardEl.classList.remove('is-locked');
 
       if (this.giantBossAvatarWrapper) {
+        const bossImgUrl = typeof OutpostSprites !== 'undefined' ? OutpostSprites.renderBossShowcaseDataURL(stage.id, false) : '';
         this.giantBossAvatarWrapper.innerHTML = `
           <div class="pixel-boss-showcase">
-            <img src="assets/bosses/boss_stage${stageNum}.png" alt="${bossName}" class="giant-pixel-boss-img" onerror="this.onerror=null;this.parentElement.innerHTML=stage.svgFn();">
+            <img src="${bossImgUrl}" alt="${bossName}" class="giant-pixel-boss-img">
           </div>
         `;
       }
@@ -5847,9 +5317,10 @@ class AppController {
       if (traitCardEl) traitCardEl.classList.add('is-locked');
 
       if (this.giantBossAvatarWrapper) {
+        const lockedImgUrl = typeof OutpostSprites !== 'undefined' ? OutpostSprites.renderBossShowcaseDataURL(stage.id, true) : '';
         this.giantBossAvatarWrapper.innerHTML = `
           <div class="pixel-boss-showcase locked-silhouette">
-            <img src="assets/bosses/boss_stage${stageNum}_silhouette.png" alt="Locked Boss" class="giant-pixel-boss-img" onerror="this.onerror=null;this.parentElement.innerHTML=getBossSilhouetteSVG(stage.name, stageNum);">
+            <img src="${lockedImgUrl}" alt="Locked Boss" class="giant-pixel-boss-img">
           </div>
         `;
       }
@@ -6095,7 +5566,7 @@ class AppController {
         </div>
 
         <div class="arsenal-milestone-pill">
-          ⚡ <b>${msPrefix}</b> ${milestone}
+          <b>${msPrefix}</b> ${milestone}
         </div>
 
         <div class="arsenal-card-footer">
@@ -6333,54 +5804,28 @@ class AppController {
               sfx.playTone(180, 'sawtooth', 0.12, 0.12);
             }
           } else if (idx === 3) {
-            // Xem 1 lượt quảng cáo
-            if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
-            this.modalAd.classList.remove('hidden');
-            let timer = 4;
-            const timerEl = document.getElementById('ad-timer');
-            timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-            const iv = setInterval(() => {
-              timer--;
-              if (timer > 0) {
-                timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-              } else {
-                clearInterval(iv);
-                this.modalAd.classList.add('hidden');
-                this.run.stashUnlocked[3] = true;
-                sfx.victory();
-                const msg = typeof t === 'function' ? t('toast.stash_unlocked_ad1', '📺 Đã xem QC - Mở khóa Hàng dự bị #4 thành công!') : '📺 Đã xem QC - Mở khóa Hàng dự bị #4 thành công!';
-                this.showToast(msg);
-                this.renderStashBench();
-              }
-            }, 1000);
+            this.playRewardedAd(() => {
+              this.run.stashUnlocked[3] = true;
+              sfx.victory();
+              const msg = typeof t === 'function' ? t('toast.stash_unlocked_ad1', 'Watched Ad - Stash Slot #4 unlocked!') : 'Watched Ad - Stash Slot #4 unlocked!';
+              this.showToast(msg);
+              this.renderStashBench();
+            });
           } else if (idx === 4) {
-            // Xem 2 lượt quảng cáo
-            if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
-            this.modalAd.classList.remove('hidden');
-            let timer = 4;
-            const timerEl = document.getElementById('ad-timer');
-            timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-            const iv = setInterval(() => {
-              timer--;
-              if (timer > 0) {
-                timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
+            this.playRewardedAd(() => {
+              this.run.stashAdWatched[4] = (this.run.stashAdWatched[4] || 0) + 1;
+              if (this.run.stashAdWatched[4] >= 2) {
+                this.run.stashUnlocked[4] = true;
+                sfx.victory();
+                const msg = typeof t === 'function' ? t('toast.stash_unlocked_ad2', 'Watched 2 Ads - Stash Slot #5 unlocked!') : 'Watched 2 Ads - Stash Slot #5 unlocked!';
+                this.showToast(msg);
               } else {
-                clearInterval(iv);
-                this.modalAd.classList.add('hidden');
-                this.run.stashAdWatched[4] = (this.run.stashAdWatched[4] || 0) + 1;
-                if (this.run.stashAdWatched[4] >= 2) {
-                  this.run.stashUnlocked[4] = true;
-                  sfx.victory();
-                  const msg = typeof t === 'function' ? t('toast.stash_unlocked_ad2', '🎉 Đã xem đủ 2 QC - Mở khóa Hàng dự bị #5 thành công!') : '🎉 Đã xem đủ 2 QC - Mở khóa Hàng dự bị #5 thành công!';
-                  this.showToast(msg);
-                } else {
-                  sfx.coin();
-                  const msg = typeof t === 'function' ? t('toast.stash_ad_progress', '📺 Đã xem 1/2 QC! Hãy xem thêm 1 lượt nữa để mở Ô #5!', { cur: 1 }) : '📺 Đã xem 1/2 QC! Hãy xem thêm 1 lượt nữa để mở Ô #5!';
-                  this.showToast(msg);
-                }
-                this.renderStashBench();
+                sfx.coin();
+                const msg = typeof t === 'function' ? t('toast.stash_ad_progress', 'Watched 1/2 Ads! Watch 1 more to unlock Slot #5!', { cur: 1 }) : 'Watched 1/2 Ads! Watch 1 more to unlock Slot #5!';
+                this.showToast(msg);
               }
-            }, 1000);
+              this.renderStashBench();
+            });
           }
         };
         return;
@@ -6716,7 +6161,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           } else {
             if (!dragObj.isLand && GEAR_TYPES[dragObj.item.type]) {
               const g = GEAR_TYPES[dragObj.item.type];
-              this.showToast(`📌 ${g.name} ★${dragObj.item.tier || 1}: ${g.desc}`);
+              this.showToast(typeof t === 'function' ? t('toast.gear_tip', `${g.name} ★${dragObj.item.tier || 1}: ${g.desc}`, { name: g.name, tier: dragObj.item.tier || 1, desc: g.desc }) : `${g.name} ★${dragObj.item.tier || 1}: ${g.desc}`);
             }
           }
           return;
@@ -6881,13 +6326,13 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
 
   handleDropToStash(targetSlotIdx, dragObj) {
     if (!this.run.stashUnlocked[targetSlotIdx]) {
-      this.showToast('⚠️ Ô dự bị này đang bị khóa!');
+      this.showToast(typeof t === 'function' ? t('toast.stash_locked', 'This stash slot is locked!') : 'This stash slot is locked!');
       sfx.playTone(180, 'sawtooth', 0.12, 0.12);
       return;
     }
 
     if (dragObj.isLand) {
-      this.showToast('⚠️ Mảnh đất chỉ có thể ghép vào vali, không thể lưu ở hàng chờ!');
+      this.showToast(typeof t === 'function' ? t('toast.land_no_stash', 'Land tile can only be placed on suitcase grid, not stash!') : 'Land tile can only be placed on suitcase grid, not stash!');
       sfx.playTone(180, 'sawtooth', 0.12, 0.12);
       return;
     }
@@ -6923,7 +6368,8 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       }
 
       sfx.playTone(360, 'sine', 0.08, 0.1);
-      this.showToast(`📥 Đã cất ${GEAR_TYPES[movingItem.type].name} ★${movingItem.tier || 1} vào Hàng Dự Bị #${targetSlotIdx + 1}`);
+      const gStoredName = typeof t === 'function' ? t('gear.' + movingItem.type + '.name', GEAR_TYPES[movingItem.type]?.name || movingItem.type) : (GEAR_TYPES[movingItem.type]?.name || movingItem.type);
+      this.showToast(typeof t === 'function' ? t('toast.stored_to_stash', `Stored ${gStoredName} ★${movingItem.tier || 1} into Stash Slot #${targetSlotIdx + 1}`, { name: gStoredName, tier: movingItem.tier || 1, slot: targetSlotIdx + 1 }) : `Stored ${gStoredName} ★${movingItem.tier || 1} into Stash Slot #${targetSlotIdx + 1}`);
       this.renderBackpack();
       return;
     }
@@ -6953,12 +6399,12 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       this.run.stashSlots[targetSlotIdx] = this.run.stashSlots[srcIdx];
       this.run.stashSlots[srcIdx] = temp;
       sfx.playTone(360, 'sine', 0.08, 0.1);
-      this.showToast(`🔄 Đã hoán đổi vị trí Ô #${srcIdx + 1} và Ô #${targetSlotIdx + 1}!`);
+      this.showToast(typeof t === 'function' ? t('toast.swapped_stash', `Swapped Slot #${srcIdx + 1} and Slot #${targetSlotIdx + 1}!`, { src: srcIdx + 1, dst: targetSlotIdx + 1 }) : `Swapped Slot #${srcIdx + 1} and Slot #${targetSlotIdx + 1}!`);
       this.renderBackpack();
       return;
     }
 
-    this.showToast('⚠️ Ô dự bị này đã có trang bị khác loại! Hãy chọn ô trống.');
+    this.showToast(typeof t === 'function' ? t('toast.stash_diff_type', 'This stash slot has a different item! Select an empty slot.') : 'This stash slot has a different item! Select an empty slot.');
     sfx.playTone(180, 'sawtooth', 0.12, 0.12);
   }
 
@@ -7027,7 +6473,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         }
         this.renderBackpack();
       } else {
-        this.showToast('⚠️ Mảnh đất phải nằm trọn trong bảng 7x7 và kết nối với ô đã mở!');
+        this.showToast(typeof t === 'function' ? t('toast.land_invalid_pos', 'Land tile must fit within 7x7 grid and connect to existing slots!') : 'Land tile must fit within 7x7 grid and connect to existing slots!');
         sfx.playTone(180, 'sawtooth', 0.12, 0.12);
       }
       return;
@@ -7093,7 +6539,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         const r = rootR + dr;
         const c = rootC + dc;
         if (r < 0 || r >= 7 || c < 0 || c >= 7 || !this.run.gridUnlocked[r * 7 + c]) {
-          this.showToast('⚠️ Vùng này chưa mở khóa ô hoặc nằm ngoài vali!');
+          this.showToast(typeof t === 'function' ? t('toast.cell_locked', 'This area is locked or outside the suitcase grid!') : 'This area is locked or outside the suitcase grid!');
           sfx.playTone(180, 'sawtooth', 0.12, 0.12);
           return;
         }
@@ -7237,19 +6683,19 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           this.renderBackpack();
           return;
         } else {
-          this.showToast('⚠️ Không thể hoán đổi: Vướng trang bị khác hoặc lệch kích thước ô!');
+          this.showToast(typeof t === 'function' ? t('toast.swap_blocked', 'Cannot swap: Obstructed by other gear or shape mismatch!') : 'Cannot swap: Obstructed by other gear or shape mismatch!');
           sfx.playTone(180, 'sawtooth', 0.12, 0.12);
           return;
         }
       } else {
-        this.showToast('⚠️ Vị trí này đã có trang bị! Hãy kéo vào ô trống hoặc ghép cùng loại.');
+        this.showToast(typeof t === 'function' ? t('toast.cell_occupied', 'Position occupied! Drag to empty slot or merge matching tier.') : 'Position occupied! Drag to empty slot or merge matching tier.');
         sfx.playTone(180, 'sawtooth', 0.12, 0.12);
         return;
       }
     }
 
     // TRƯỜNG HỢP 3: Va chạm nhiều hơn 1 trang bị -> DỨT KHOÁT TỪ CHỐI ĐỂ KHÔNG BAO GIỜ BỊ ĐÈ Ô
-    this.showToast('⚠️ Vị trí này vướng nhiều trang bị khác, không thể đặt!');
+    this.showToast(typeof t === 'function' ? t('toast.cell_multi_blocked', 'Position blocked by multiple items!') : 'Position blocked by multiple items!');
     sfx.playTone(180, 'sawtooth', 0.12, 0.12);
   }
 
@@ -7261,7 +6707,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
 
     if (dragObj.source === 'backpack') {
       if (this.run.hardcoreMode) {
-        this.showToast('🚫 Chế độ Hardcore: Không thể bán trang bị trong vali!');
+        this.showToast(typeof t === 'function' ? t('toast.hardcore_no_sell', 'Hardcore Mode: Cannot sell gear from suitcase!') : 'Hardcore Mode: Cannot sell gear from suitcase!');
         sfx.playTone(180, 'sawtooth', 0.15, 0.15);
         return;
       }
@@ -7269,8 +6715,8 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       this.run.backpackItems = this.run.backpackItems.filter(x => x.uid !== movingItem.uid);
       this.run.runCash += sellPrice;
       sfx.coin();
-      const gName = GEAR_TYPES[movingItem.type]?.name || 'Trang bị';
-      this.showToast(`[Đã Bán] ${gName} ★${movingItem.tier || 1} từ vali: +${sellPrice} $`);
+      const gName = typeof t === 'function' ? t('gear.' + movingItem.type + '.name', GEAR_TYPES[movingItem.type]?.name || movingItem.type) : (GEAR_TYPES[movingItem.type]?.name || movingItem.type);
+      this.showToast(typeof t === 'function' ? t('toast.sold_from_backpack', `[Sold] ${gName} ★${movingItem.tier || 1} from suitcase: +${sellPrice} $`, { name: gName, tier: movingItem.tier || 1, val: sellPrice }) : `[Sold] ${gName} ★${movingItem.tier || 1} from suitcase: +${sellPrice} $`);
       this.renderBackpack();
       this.updateBackpackUI();
       return;
@@ -7286,8 +6732,9 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       }
       this.run.runCash += sellPrice;
       sfx.coin();
-      const gName = movingItem.isLand ? movingItem.name : (GEAR_TYPES[movingItem.type]?.name || 'Trang bị');
-      this.showToast(`[Đã Bán] ${gName} ${movingItem.tier ? `★` + movingItem.tier : ''}: +${sellPrice} $`);
+      const gName = movingItem.isLand ? getLandTileName(movingItem) : (typeof t === 'function' ? t('gear.' + movingItem.type + '.name', GEAR_TYPES[movingItem.type]?.name || movingItem.type) : (GEAR_TYPES[movingItem.type]?.name || movingItem.type));
+      const tierSuffix = movingItem.tier ? (' ★' + movingItem.tier) : '';
+      this.showToast(typeof t === 'function' ? t('toast.sold_gear', `[Sold] ${gName}${tierSuffix}: +${sellPrice} $`, { name: gName + tierSuffix, val: sellPrice }) : `[Sold] ${gName}${tierSuffix}: +${sellPrice} $`);
       this.renderBackpack();
       this.updateBackpackUI();
     }
@@ -7347,7 +6794,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       tagX3 = document.createElement('span');
       tagX3.className = 'speed-ad-tag';
       tagX3.id = 'tag-speed-x3';
-      tagX3.innerHTML = '<img src="assets/icons/ad_tv.png" class="pixel-mini-icon" alt="">';
+      tagX3.textContent = 'AD';
       btnSpeedX3.appendChild(tagX3);
     }
     if (this.run.unlockedSpeedX3) {
@@ -7358,13 +6805,12 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       btnSpeedX3.classList.add('locked');
     }
 
-    // Quản lý icon QC và trạng thái khóa của Tốc độ x5 (KHÔNG BAO GIỜ DÙNG .remove() ĐỂ TRÁNH MẤT ICON KHI QUA MÀN)
     let tagX5 = document.getElementById('tag-speed-x5');
     if (!tagX5) {
       tagX5 = document.createElement('span');
       tagX5.className = 'speed-ad-tag';
       tagX5.id = 'tag-speed-x5';
-      tagX5.innerHTML = '<img src="assets/icons/ad_tv.png" class="pixel-mini-icon" alt="">';
+      tagX5.textContent = 'AD';
       btnSpeedX5.appendChild(tagX5);
     }
     if (this.run.unlockedSpeedX5) {
@@ -7664,9 +7110,9 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     this.run.runCash += totalCashAward;
 
     if (isBossWave) {
-      this.showToast(`CHIẾN CÔNG BOSS WAVE ${completedWave}! Nhận: +${totalCashAward} $ (Gồm +${bossBonus} $ Thưởng Lũy Tiến Boss)`);
+      this.showToast(typeof t === 'function' ? t('toast.boss_wave_clear', `BOSS DEFEATED WAVE ${completedWave}! +${totalCashAward} $ (+${bossBonus} $ Boss Bonus)`, { wave: completedWave, cash: totalCashAward, bonus: bossBonus }) : `BOSS DEFEATED WAVE ${completedWave}! +${totalCashAward} $ (+${bossBonus} $ Boss Bonus)`);
     } else {
-      this.showToast(`Hoàn thành Wave ${completedWave}! Thưởng: +${totalCashAward} $ (Money)`);
+      this.showToast(typeof t === 'function' ? t('toast.wave_clear', `Wave ${completedWave} Clear! Reward: +${totalCashAward} $`, { wave: completedWave, cash: totalCashAward }) : `Wave ${completedWave} Clear! Reward: +${totalCashAward} $`);
     }
 
     if (this.run.wave > this.meta.maxWave) {
@@ -7680,7 +7126,8 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     BOSS_LIST.forEach(b => {
       if (this.run.wave >= b.unlockWave) {
         if (this.meta.unlockBossTrait(b.id)) {
-          this.showToast(`🔓 Đã giải mã bí mật nội tại của ${b.name}!`);
+          const bName = typeof t === 'function' ? t(`boss.${b.id}.name`, b.name) : b.name;
+          this.showToast(typeof t === 'function' ? t('toast.boss_passive_decoded', `Decoded passives for ${bName}!`, { name: bName }) : `Decoded passives for ${bName}!`);
         }
       }
     });
@@ -7729,26 +7176,29 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       this.meta.save();
 
       // Hiển thị Pop-up Mở Khóa Trang Bị Mới
-      this.showGearUnlockModal(stageUnlocks, curStage);
+      this.showGearUnlockModal(stageUnlocks, curStage, () => this.showVictoryModal());
     } else {
       this.showView('backpack');
     }
   }
 
   
-  showGearUnlockModal(gears, stageNum) {
+  showGearUnlockModal(gears, stageNum, onContinue = null) {
     const modal = document.getElementById('modal-gear-unlock');
     if (!modal) {
-      this.showVictoryModal();
+      if (typeof onContinue === 'function') onContinue();
       return;
     }
 
     const curStage = stageNum || (this.meta && this.meta.selectedStage ? this.meta.selectedStage : 1);
     const stageConfig = BOSS_LIST.find(b => b.stage === curStage) || BOSS_LIST[0];
+    const bossName = typeof t === 'function' ? t(`boss.${stageConfig.id}.name`, stageConfig.name) : stageConfig.name;
 
     const tagEl = document.getElementById('unlock-stage-tag');
     if (tagEl) {
-      tagEl.textContent = 'CHIẾN THẮNG MÀN ' + curStage + ' - ' + stageConfig.name;
+      tagEl.textContent = typeof t === 'function'
+        ? t('modal.unlock_stage_tag', `STAGE ${curStage} - ${bossName}`, { stage: curStage, boss: bossName })
+        : `STAGE ${curStage} - ${bossName}`;
     }
 
     const listEl = document.getElementById('unlock-gears-list');
@@ -7757,33 +7207,36 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       gears.forEach(g => {
         const card = document.createElement('div');
         card.className = 'unlocked-gear-card';
-        const iconPath = getGearIconPath(g.id, 1);
+        const gDef = GEAR_TYPES[g.id] || {};
+        const gName = typeof t === 'function' ? t(`gear.${g.id}.name`, gDef.name || g.name || g.id) : (gDef.name || g.name || g.id);
+        const gDesc = typeof t === 'function' ? t(`gear.${g.id}.desc`, gDef.desc || g.desc || '') : (gDef.desc || g.desc || '');
         const catMap = {
-          weapon: 'Vũ Khí',
-          defense: 'Phòng Thủ',
-          support: 'Hỗ Trợ',
-          obstacle: 'Chướng Ngại',
-          utility: 'Tiện Ích'
+          weapon: typeof t === 'function' ? t('cat.weapon', 'Weapon') : 'Weapon',
+          defense: typeof t === 'function' ? t('cat.defense', 'Defense') : 'Defense',
+          support: typeof t === 'function' ? t('cat.support', 'Support') : 'Support',
+          obstacle: typeof t === 'function' ? t('cat.obstacle', 'Obstacle') : 'Obstacle',
+          utility: typeof t === 'function' ? t('cat.utility', 'Utility') : 'Utility'
         };
-        const catName = catMap[g.category] || 'Trang Bị';
+        const catName = catMap[g.category] || (typeof t === 'function' ? t('cat.gear', 'Gear') : 'Gear');
+        const readyTag = typeof t === 'function' ? t('modal.unlock_ready_tag', 'Tier 1 (Ready for Loadout & Upgrades)') : 'Tier 1 (Ready for Loadout & Upgrades)';
         card.innerHTML = `
           <div class="unlocked-gear-icon-wrap">
-            <img src="${iconPath}" alt="${g.name}">
+            ${getGearSVG(g.id, 1, false)}
           </div>
           <div class="unlocked-gear-info">
             <div class="unlocked-gear-name-row">
-              <span class="unlocked-gear-name">${g.name}</span>
+              <span class="unlocked-gear-name">${gName}</span>
               <span class="unlocked-gear-category-badge">${catName}</span>
             </div>
-            <div class="unlocked-gear-desc">${g.desc}</div>
-            <div class="unlocked-gear-tag">★ Cấp Độ 1 (Sẵn sàng ra trận & nâng cấp)</div>
+            <div class="unlocked-gear-desc">${gDesc}</div>
+            <div class="unlocked-gear-tag">${readyTag}</div>
           </div>
         `;
         listEl.appendChild(card);
       });
     }
 
-    // Nút Trang bị ngay vào vali
+    // Nút Trang bị ngay vào vali / Loadout
     const btnEquip = document.getElementById('btn-equip-unlocked-gear');
     if (btnEquip) {
       btnEquip.onclick = () => {
@@ -7793,11 +7246,12 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
               this.meta.equippedLoadout.push(g.id);
             }
           }
-          if (this.run && this.run.stashItems) {
-            const emptyIdx = this.run.stashItems.findIndex(s => s === null);
+          if (this.run && Array.isArray(this.run.stashSlots)) {
+            const emptyIdx = this.run.stashSlots.findIndex((s, i) => s === null && this.run.stashUnlocked[i]);
             if (emptyIdx !== -1) {
               const def = ADMIN_GEAR_CONFIG[g.id] || { w: 1, h: 1 };
-              this.run.stashItems[emptyIdx] = {
+              this.run.stashSlots[emptyIdx] = {
+                uid: 'stash_' + Math.random().toString(36).slice(2, 11),
                 type: g.id,
                 tier: 1,
                 w: def.w || 1,
@@ -7808,8 +7262,8 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         });
         this.meta.save();
         modal.classList.add('hidden');
-        this.showToast('✅ Đã thêm trang bị mới vào Bộ Trang Bị & Hàng Chờ!');
-        this.showVictoryModal();
+        this.showToast(typeof t === 'function' ? t('toast.added_to_loadout', 'Added new gear to Loadout & Stash!') : 'Added new gear to Loadout & Stash!');
+        if (typeof onContinue === 'function') onContinue();
       };
     }
 
@@ -7818,7 +7272,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     if (btnClose) {
       btnClose.onclick = () => {
         modal.classList.add('hidden');
-        this.showVictoryModal();
+        if (typeof onContinue === 'function') onContinue();
       };
     }
 
@@ -7872,7 +7326,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       this.meta.cash += cashGain;
       this.meta.save();
       sfx.victory();
-      this.showToast(`🎉 Đã nhận +${cashGain} $ và toàn bộ Mảnh Nguyên Liệu!`);
+      this.showToast(typeof t === 'function' ? t('toast.loot_claimed', `Claimed +${cashGain} $ and all Material Fragments!`, { cash: cashGain }) : `Claimed +${cashGain} $ and all Material Fragments!`);
       this._pendingVictoryRewards = null;
     }
     this.modalVictory.classList.add('hidden');
@@ -7882,14 +7336,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     // Reset hoàn toàn trận đấu khi kết thúc ván thắng
     this.run = new InRunState(this.meta);
     this.battle.state = this.run;
-    this.battle.enemies = [];
-    this.battle.bossBullets = [];
-    this.battle.projectiles = [];
-    this.battle.laserBeams = [];
-    this.battle.fireZones = [];
-    this.battle.molotovLobs = [];
-    this.battle.bossSpawnedThisWave = false;
-    this.battle.waveCleared = false;
+    this.battle.resetArenaEntities();
     this.showView('lobby');
     setTimeout(() => this.startGameplayTutorial(false), 800);
   }
@@ -7934,7 +7381,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       this.meta.save();
       const unlockedObjs = pending.map(id => ADMIN_GEAR_CONFIG[id] || { id, name: id, category: 'weapon' });
       setTimeout(() => {
-        this.showGearUnlockModal(unlockedObjs, (this.meta && this.meta.selectedStage) ? this.meta.selectedStage : 1);
+        this.showGearUnlockModal(unlockedObjs, (this.meta && this.meta.selectedStage) ? this.meta.selectedStage : 1, null);
       }, 600);
     }
     document.getElementById('d-max-wave').textContent = this.meta.maxWave;
@@ -7958,9 +7405,11 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     const bannerTitle = document.querySelector('.defeat-banner-title');
     if (bannerTitle) {
       if (isBossBreach) {
-        bannerTitle.innerHTML = '💀 SIÊU TRÙM ĐÃ ĐỘT PHÁ CĂN CỨ!<br><span style="font-size:11px;color:#fca5a5;font-weight:700;">(Thua cuộc - Bị trừ 40% nguyên liệu)</span>';
+        const breachTitle = typeof t === 'function' ? t('modal.defeat_breach_title', 'OUTPOST BREACHED BY BOSS!') : 'OUTPOST BREACHED BY BOSS!';
+        const breachSub = typeof t === 'function' ? t('modal.defeat_breach_sub', '(Defeat - 40% loot penalty)') : '(Defeat - 40% loot penalty)';
+        bannerTitle.innerHTML = `${breachTitle}<br><span style="font-size:11px;color:#fca5a5;font-weight:700;">${breachSub}</span>`;
       } else {
-        bannerTitle.textContent = 'CHIẾN DỊCH THẤT BẠI';
+        bannerTitle.textContent = typeof t === 'function' ? t('modal.defeat_title', 'OUTPOST FALLEN!') : 'OUTPOST FALLEN!';
       }
     }
   }
@@ -7990,7 +7439,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       this.meta.cash += cashGain;
       this.meta.save();
       sfx.coin();
-      this.showToast(`🎁 Đã thu hoạch +${cashGain} $ và các Mảnh Nguyên Liệu chiến dịch!`);
+      this.showToast(typeof t === 'function' ? t('toast.loot_harvested', `Harvested +${cashGain} $ and run fragments!`, { cash: cashGain }) : `Harvested +${cashGain} $ and run fragments!`);
       this._pendingDefeatRewards = null;
     }
     this.modalDefeat.classList.add('hidden');
@@ -8001,14 +7450,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     // Reset hoàn toàn trận đấu khi kết thúc ván thua
     this.run = new InRunState(this.meta);
     this.battle.state = this.run;
-    this.battle.enemies = [];
-    this.battle.bossBullets = [];
-    this.battle.projectiles = [];
-    this.battle.laserBeams = [];
-    this.battle.fireZones = [];
-    this.battle.molotovLobs = [];
-    this.battle.bossSpawnedThisWave = false;
-    this.battle.waveCleared = false;
+    this.battle.resetArenaEntities();
     this.showView('lobby');
   }
 
@@ -8078,13 +7520,15 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
 
   // CHỨC NĂNG XEM QUẢNG CÁO TỰ ĐỘNG TẠM DỪNG TRẬN ĐẤU & TIẾP TỤC SAU KHI XONG
   playRewardedAd(onReward) {
+    if (this._adPlaying) return;
+    this._adPlaying = true;
     const wasPaused = (this.battle && this.battle.state) ? this.battle.state.isPaused : false;
     if (this.battle && this.battle.state) {
       this.battle.state.isPaused = true;
     }
 
-    if (this.modalAd) if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
-            this.modalAd.classList.remove('hidden');
+    if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
+    if (this.modalAd) this.modalAd.classList.remove('hidden');
     let timer = 4;
     const timerEl = document.getElementById('ad-timer');
     if (timerEl) timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
@@ -8095,6 +7539,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         if (timerEl) timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
       } else {
         clearInterval(iv);
+        this._adPlaying = false;
         if (this.modalAd) this.modalAd.classList.add('hidden');
         if (this.battle && this.battle.state) {
           this.battle.state.isPaused = wasPaused;
@@ -8157,9 +7602,9 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
             document.execCommand('copy');
           }
           sfx.coin();
-          this.showToast('📋 ĐÃ SAO CHÉP MÃ LƯU VÀO CLIPBOARD! Hãy dán vào ghi chú hoặc gửi sang máy khác.');
+          this.showToast(typeof t === 'function' ? t('toast.copied_save', 'Copied Save Code to clipboard!') : 'Copied Save Code to clipboard!');
         } catch (err) {
-          this.showToast('⚠️ Hãy bôi đen và nhấn Ctrl+C để sao chép mã!');
+          this.showToast(typeof t === 'function' ? t('toast.copy_manual', 'Highlight and press Ctrl+C to copy!') : 'Highlight and press Ctrl+C to copy!');
         }
       };
     }
@@ -8168,20 +7613,20 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       btnApplySaveCode.onclick = () => {
         const inputCode = txtImportSave ? txtImportSave.value : '';
         if (!inputCode.trim()) {
-          this.showToast('⚠️ Vui lòng dán mã tiến trình vào ô trước khi nạp!');
+          this.showToast(typeof t === 'function' ? t('toast.paste_before_import', 'Please paste a save code first!') : 'Please paste a save code first!');
           return;
         }
         const res = this.meta.loadFromSaveCode(inputCode);
         if (res.success) {
           sfx.victory();
-          this.showToast('🎉 ' + res.msg);
+          this.showToast(res.msg);
           this.renderLobby();
           if (this.renderLobbyArsenal) this.renderLobbyArsenal();
           if (this.renderGiantBoss) this.renderGiantBoss();
           if (modalSaveCode) modalSaveCode.classList.add('hidden');
         } else {
           sfx.playTone(180, 'sawtooth', 0.15, 0.2);
-          this.showToast('⚠️ ' + res.msg);
+          this.showToast(res.msg);
         }
       };
     }
@@ -8196,9 +7641,9 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         this.renderLobby();
         sfx.playTone(420, 'sine', 0.08, 0.1);
         if (this.meta.gameMode === 'hardcore') {
-          this.showToast('Đã chọn Chế độ Hardcore: Khóa bán trang bị từ vali!');
+          this.showToast(typeof t === 'function' ? t('toast.mode_hardcore_set', 'Hardcore Mode active: Selling from suitcase disabled!') : 'Hardcore Mode active: Selling from suitcase disabled!');
         } else {
-          this.showToast('Đã chọn Chế độ Thường: Cho phép bán trang bị trong vali!');
+          this.showToast(typeof t === 'function' ? t('toast.mode_normal_set', 'Normal Mode active: Suitcase selling enabled!') : 'Normal Mode active: Suitcase selling enabled!');
         }
       };
     }
@@ -8248,17 +7693,18 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     // Enter Run from Lobby
     document.getElementById('btn-enter-run').onclick = () => {
       if (this.meta.energy < 5) {
-        this.showToast('⚠️ Không đủ năng lượng! Hãy nạp thêm hoặc đợi hồi phục.');
+        this.showToast(typeof t === 'function' ? t('toast.no_energy', 'Not enough Energy! Refill or wait to recharge.') : 'Not enough Energy! Refill or wait to recharge.');
         return;
       }
       if (!this.meta.equippedLoadout || this.meta.equippedLoadout.length === 0) {
-        this.showToast('⚠️ Hãy chọn ít nhất 1 trang bị vào Bộ Trang Bị trước khi ra trận!');
+        this.showToast(typeof t === 'function' ? t('toast.select_gear_first', 'Select at least 1 gear in Loadout before battle!') : 'Select at least 1 gear in Loadout before battle!');
         return;
       }
       const raidBar = document.getElementById('boss-raid-bar');
       if (raidBar) raidBar.classList.add('hidden');
       this.meta.energy -= 5;
-            this.run = new InRunState(this.meta);
+      this.meta.save();
+      this.run = new InRunState(this.meta);
       this.battle.state = this.run;
       this.showView('backpack');
       if (this.gtutActive && this.gtutStep === 1) {
@@ -8326,11 +7772,11 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
           this.meta.cash += 1000;
           this.meta.save();
           sfx.victory();
-          this.showToast('🎁 Đã nhận Thưởng Tuần: +50 Kim Cương & +1.000 Vàng!');
+          this.showToast(typeof t === 'function' ? t('toast.weekly_claimed', 'Weekly Reward Claimed: +50 Diamonds & +1,000 Gold!') : 'Weekly Reward Claimed: +50 Diamonds & +1,000 Gold!');
           this.renderRankTab();
           this.renderLobby();
         } else {
-          this.showToast('ℹ️ Bạn đã nhận thưởng tuần này rồi! Vui lòng quay lại tuần sau.');
+          this.showToast(typeof t === 'function' ? t('toast.weekly_already', 'Already claimed this week! Return next week.') : 'Already claimed this week! Return next week.');
         }
       };
     }
@@ -8493,13 +7939,13 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
           btnEnergy.classList.add('ad-btn-disabled');
           const isEn = (typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "en") === "en";
           const waitLabel = isEn ? "Wait" : "Chờ";
-          btnEnergy.innerHTML = `<img src="assets/icons/ad_tv.png" class="pixel-mini-icon" alt=""> ${waitLabel} ${m}:${s} (+10 <img src="assets/icons/energy.png" class="pixel-mini-icon">)`;
+          btnEnergy.innerHTML = `${waitLabel} ${m}:${s} (+10 <img src="assets/icons/energy.png" class="pixel-mini-icon" alt="">)`;
         } else {
           btnEnergy.disabled = false;
           btnEnergy.classList.remove('ad-btn-disabled');
           const isEn = (typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "en") === "en";
           const watchLabel = isEn ? "Watch Ad" : "Xem QC";
-          btnEnergy.innerHTML = `<img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> ${watchLabel} (+10 <img src="assets/icons/energy.png" class="pixel-mini-icon">)`;
+          btnEnergy.innerHTML = `<span class="ad-tag-mini">AD</span> ${watchLabel} (+10 <img src="assets/icons/energy.png" class="pixel-mini-icon" alt="">)`;
         }
       }
 
@@ -8517,13 +7963,13 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
           btnGems.classList.add('ad-btn-disabled');
           const isEn = (typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "en") === "en";
           const waitLabel = isEn ? "Wait" : "Chờ";
-          btnGems.innerHTML = `<img src="assets/icons/ad_tv.png" class="pixel-mini-icon" alt=""> ${waitLabel} ${m}:${s} (+10 <img src="assets/icons/gem.png" class="pixel-mini-icon">)`;
+          btnGems.innerHTML = `${waitLabel} ${m}:${s} (+10 <img src="assets/icons/gem.png" class="pixel-mini-icon" alt="">)`;
         } else {
           btnGems.disabled = false;
           btnGems.classList.remove('ad-btn-disabled');
           const isEn = (typeof getCurrentLanguage === "function" ? getCurrentLanguage() : "en") === "en";
           const watchLabel = isEn ? "Watch Ad" : "Xem QC";
-          btnGems.innerHTML = `<img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> ${watchLabel} (+10 <img src="assets/icons/gem.png" class="pixel-mini-icon">)`;
+          btnGems.innerHTML = `<span class="ad-tag-mini">AD</span> ${watchLabel} (+10 <img src="assets/icons/gem.png" class="pixel-mini-icon" alt="">)`;
         }
       }
     };
@@ -8544,7 +7990,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         const totalSec = Math.ceil((COOLDOWN_MS - elapsed) / 1000);
         const m = Math.floor(totalSec / 60);
         const s = String(totalSec % 60).padStart(2, '0');
-        this.showToast(`Quảng cáo đang hồi chiêu! Vui lòng chờ ${m}:${s} nữa.`);
+        this.showToast(typeof t === 'function' ? t('toast.ad_cooldown', `Ad is on cooldown! Wait ${m}:${s}.`, { time: `${m}:${s}` }) : `Ad is on cooldown! Wait ${m}:${s}.`);
         return;
       }
       this.playRewardedAd(() => {
@@ -8552,7 +7998,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         this.meta.lastAdEnergyTime = Date.now();
         this.meta.save();
         sfx.victory();
-        this.showToast('[Quảng Cáo] Nhận +10 Năng Lượng! Hồi chiêu 5 phút bắt đầu.');
+        this.showToast(typeof t === 'function' ? t('toast.ad_energy_reward', '[Ad] +10 Energy received!') : '[Ad] +10 Energy received!');
         this.renderLobby();
         if (this.updateAdShopCooldowns) this.updateAdShopCooldowns();
       });
@@ -8566,7 +8012,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         const totalSec = Math.ceil((COOLDOWN_MS - elapsed) / 1000);
         const m = Math.floor(totalSec / 60);
         const s = String(totalSec % 60).padStart(2, '0');
-        this.showToast(`Quảng cáo đang hồi chiêu! Vui lòng chờ ${m}:${s} nữa.`);
+        this.showToast(typeof t === 'function' ? t('toast.ad_cooldown', `Ad is on cooldown! Wait ${m}:${s}.`, { time: `${m}:${s}` }) : `Ad is on cooldown! Wait ${m}:${s}.`);
         return;
       }
       this.playRewardedAd(() => {
@@ -8574,7 +8020,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         this.meta.lastAdGemTime = Date.now();
         this.meta.save();
         sfx.victory();
-        this.showToast('[Quảng Cáo] Nhận +10 Kim Cương! Hồi chiêu 5 phút bắt đầu.');
+        this.showToast(typeof t === 'function' ? t('toast.ad_gems_reward', '[Ad] +10 Diamonds received!') : '[Ad] +10 Diamonds received!');
         this.renderLobby();
         if (this.updateAdShopCooldowns) this.updateAdShopCooldowns();
       });
@@ -8628,7 +8074,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       if (this.battle.enemiesRemaining > 0 && this.battle.enemiesSpawned > 0) {
         this.isAdjustingMidWave = true;
         this.battle.state.isPaused = true;
-        this.showToast('⏸️ Đã tạm dừng trận đấu! Hãy sắp xếp lại vali rồi bấm Tiếp Tục!');
+        this.showToast(typeof t === 'function' ? t('toast.battle_paused_hint', 'Battle paused! Organize your suitcase then tap Resume!') : 'Battle paused! Organize your suitcase then tap Resume!');
       }
       this.showView('backpack');
     };
@@ -8654,7 +8100,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
             this.run.unlockedSpeedX3 = true;
             this.run.speed = 2; // x3 speed
             sfx.victory();
-            this.showToast('[Tốc Độ] Đã kích hoạt Tốc độ x3 cho cả ván chơi!');
+            this.showToast(typeof t === 'function' ? t('toast.speed_x3', '[Speed] x3 Speed activated!') : '[Speed] x3 Speed activated!');
             this.updateSpeedUI();
           });
         } else {
@@ -8668,14 +8114,14 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       btnSpeedX5.onclick = () => {
         if (!this.run.unlockedSpeedX5) {
           if (!this.run.unlockedSpeedX3) {
-            this.showToast('⚠️ Bạn phải mở khóa Tốc độ x3 trước khi mở x5!');
+            this.showToast(typeof t === 'function' ? t('toast.need_speed_x3', 'Unlock x3 Speed before enabling x5 Speed!') : 'Unlock x3 Speed before enabling x5 Speed!');
             return;
           }
           this.playRewardedAd(() => {
             this.run.unlockedSpeedX5 = true;
             this.run.speed = 3; // x5 speed
             sfx.victory();
-            this.showToast('🔥 Đã mở khóa Siêu Tốc x5 cho cả ván chơi!');
+            this.showToast(typeof t === 'function' ? t('toast.speed_x5', 'Super Speed x5 unlocked!') : 'Super Speed x5 unlocked!');
             this.updateSpeedUI();
           });
         } else {
@@ -8736,12 +8182,12 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         this.isLowVFX = !this.isLowVFX;
         if (this.isLowVFX) {
           btnToggleVfx.className = 'btn-toggle-badge';
-          btnToggleVfx.textContent = '★ Tiết Kiệm (Mượt)';
-          this.showToast('Đã chuyển sang chế độ đồ họa Tiết Kiệm');
+          btnToggleVfx.textContent = typeof t === 'function' ? t('modal.pause_vfx_low', 'Low VFX') : 'Low VFX';
+          this.showToast(typeof t === 'function' ? t('toast.vfx_low', 'Switched to Low VFX mode') : 'Switched to Low VFX mode');
         } else {
           btnToggleVfx.className = 'btn-toggle-badge active';
-          btnToggleVfx.textContent = '✨ Tối Đa (HD)';
-          this.showToast('Đã kích hoạt hiệu ứng đồ họa Tối Đa HD');
+          btnToggleVfx.textContent = typeof t === 'function' ? t('modal.pause_vfx_hd', 'High (HD)') : 'High (HD)';
+          this.showToast(typeof t === 'function' ? t('toast.vfx_hd', 'High HD VFX mode enabled') : 'High HD VFX mode enabled');
         }
       };
     }
@@ -8774,7 +8220,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
           sfx.victory();
           this.showToast(typeof t === 'function' ? t('toast.save_success', '💾 Match progress saved to local storage!') : '💾 Match progress saved to local storage!');
         } catch (e) {
-          this.showToast('⚠️ Không thể lưu dữ liệu: ' + e.message);
+          this.showToast(typeof t === 'function' ? t('toast.save_error', 'Failed to save data: ' + e.message, { err: e.message }) : 'Failed to save data: ' + e.message);
         }
       };
     }
@@ -8788,7 +8234,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
           const raidBar = document.getElementById('boss-raid-bar');
           if (raidBar) raidBar.classList.add('hidden');
           this.meta.save();
-          this.showToast('🚪 Đã trở về Lobby chính');
+          this.showToast(typeof t === 'function' ? t('toast.quit_to_lobby', 'Returned to main Lobby') : 'Returned to main Lobby');
           this.showView('lobby');
         }
       };
@@ -8817,26 +8263,14 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       this.modalBuffs.classList.add('hidden');
     };
 
-    // Victory Claim & Ad Multiplier Buttons (YÊU CẦU MỚI)
+    // Victory Claim & Ad Multiplier Buttons
     const btnVictoryAd = document.getElementById('btn-victory-ad');
     if (btnVictoryAd) {
       btnVictoryAd.onclick = () => {
         this.modalVictory.classList.add('hidden');
-        if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
-            this.modalAd.classList.remove('hidden');
-        let timer = 4;
-        const timerEl = document.getElementById('ad-timer');
-        timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-        const iv = setInterval(() => {
-          timer--;
-          if (timer > 0) {
-            timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-          } else {
-            clearInterval(iv);
-            this.modalAd.classList.add('hidden');
-            this.claimVictoryRewards(2); // 2x Multiplier!
-          }
-        }, 1000);
+        this.playRewardedAd(() => {
+          this.claimVictoryRewards(2);
+        });
       };
     }
 
@@ -8847,26 +8281,14 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       };
     }
 
-    // Defeat Claim & Ad Multiplier Buttons (YÊU CẦU MỚI)
+    // Defeat Claim & Ad Multiplier Buttons
     const btnDefeatAd = document.getElementById('btn-defeat-ad');
     if (btnDefeatAd) {
       btnDefeatAd.onclick = () => {
         this.modalDefeat.classList.add('hidden');
-        if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
-            this.modalAd.classList.remove('hidden');
-        let timer = 4;
-        const timerEl = document.getElementById('ad-timer');
-        timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-        const iv = setInterval(() => {
-          timer--;
-          if (timer > 0) {
-            timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-          } else {
-            clearInterval(iv);
-            this.modalAd.classList.add('hidden');
-            this.claimDefeatRewards(2); // 2x Multiplier!
-          }
-        }, 1000);
+        this.playRewardedAd(() => {
+          this.claimDefeatRewards(2);
+        });
       };
     }
 
@@ -8887,32 +8309,20 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     // Watch Ad to Revive
     document.getElementById('btn-watch-ad').onclick = () => {
       this.modalRevive.classList.add('hidden');
-      if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
-            this.modalAd.classList.remove('hidden');
-      let timer = 4;
-      const timerEl = document.getElementById('ad-timer');
-      timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-      const iv = setInterval(() => {
-        timer--;
-        if (timer > 0) {
-          timerEl.textContent = typeof t === "function" ? t("ad.close_timer", `Close in ${timer}s`, { s: timer }) : `Close in ${timer}s`;
-        } else {
-          clearInterval(iv);
-          this.modalAd.classList.add('hidden');
-          this._isDefeatModalActive = false;
-          this.run.reviveUsed = true;
-          this.run.isGameOver = false;
-          this.run.isPaused = false;
-          this.run.recalculateStats();
-          this.run.hp = this.run.maxHp;
-          this.run.shield = this.run.maxShield;
-          this.battle.enemies = [];
-          this.battle.bossBullets = [];
-          sfx.victory();
-          this.showToast(typeof t === 'function' ? t('toast.revive_success', '✨ Revived 100% HP & Shield! Continue fighting!') : '✨ Revived 100% HP & Shield! Continue fighting!');
-          this.showView('battle');
-        }
-      }, 1000);
+      this.playRewardedAd(() => {
+        this._isDefeatModalActive = false;
+        this.run.reviveUsed = true;
+        this.run.isGameOver = false;
+        this.run.isPaused = false;
+        this.run.recalculateStats();
+        this.run.hp = this.run.maxHp;
+        this.run.shield = this.run.maxShield;
+        this.battle.enemies = [];
+        this.battle.bossBullets = [];
+        sfx.victory();
+        this.showToast(typeof t === 'function' ? t('toast.revive_success', 'Revived 100% HP & Shield! Continue fighting!') : 'Revived 100% HP & Shield! Continue fighting!');
+        this.showView('battle');
+      });
     };
 
     document.getElementById('btn-give-up').onclick = () => {
@@ -9008,32 +8418,32 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       // ALWAYS provide 'Next 👉' so user is never blocked!
       if (btnAction) {
         btnAction.classList.remove('hidden');
-        btnAction.textContent = typeof t === 'function' ? t('gtut.next', 'Next 👉') : 'Next 👉';
+        btnAction.textContent = typeof t === 'function' ? t('gtut.next', 'Next') : 'Next';
       }
       targetEl = document.getElementById('shop-slot-0') || document.getElementById('shop-triple-slots-row');
     } else if (step === 4) {
       if (stepTag) stepTag.textContent = typeof t === 'function' ? t('gtut.step4_tag', 'STEP 4: MERGE & SELL') : 'STEP 4: MERGE & SELL';
-      if (stepText) stepText.textContent = typeof t === 'function' ? t('gtut.step4_text', '⭐ Drag 2 items of SAME TYPE & TIER onto each other to MERGE! Or drag to red zone to SELL (2$).') : '⭐ Drag 2 items of SAME TYPE & TIER onto each other to MERGE! Or drag to red zone to SELL (2$).';
+      if (stepText) stepText.textContent = typeof t === 'function' ? t('gtut.step4_text', 'Drag 2 items of SAME TYPE & TIER onto each other to MERGE, or drag to red zone to SELL (2$).') : 'Drag 2 items of SAME TYPE & TIER onto each other to MERGE, or drag to red zone to SELL (2$).';
       if (btnAction) {
         btnAction.classList.remove('hidden');
-        btnAction.textContent = typeof t === 'function' ? t('gtut.next', 'Next 👉') : 'Next 👉';
+        btnAction.textContent = typeof t === 'function' ? t('gtut.next', 'Next') : 'Next';
       }
       targetEl = document.getElementById('sell-drop-zone') || document.getElementById('backpack-grid-board');
     } else if (step === 5) {
       if (stepTag) stepTag.textContent = typeof t === 'function' ? t('gtut.step5_tag', 'STEP 5: ENTER BATTLE') : 'STEP 5: ENTER BATTLE';
-      if (stepText) stepText.textContent = typeof t === 'function' ? t('gtut.step5_text', '⚔️ Loadout ready! Tap [Fight] to defend outpost!') : '⚔️ Loadout ready! Tap [Fight] to defend outpost!';
+      if (stepText) stepText.textContent = typeof t === 'function' ? t('gtut.step5_text', 'Loadout ready! Tap [Fight] to defend outpost!') : 'Loadout ready! Tap [Fight] to defend outpost!';
       if (btnAction) {
         btnAction.classList.remove('hidden');
-        btnAction.textContent = typeof t === 'function' ? t('bp.btn_fight', 'Fight 👉') : 'Fight 👉';
+        btnAction.textContent = typeof t === 'function' ? t('bp.btn_fight', 'Fight') : 'Fight';
       }
       targetEl = document.getElementById('btn-fight');
     } else if (step === 6) {
       if (stepTag) stepTag.textContent = typeof t === 'function' ? t('gtut.step6_tag', 'STEP 6: SURVIVE & WIN') : 'STEP 6: SURVIVE & WIN';
-      if (stepText) stepText.textContent = typeof t === 'function' ? t('gtut.step6_text', '🔥 Weapons FIRE AUTOMATICALLY! Slay monsters and defeat Desert Boss!') : '🔥 Weapons FIRE AUTOMATICALLY! Slay monsters and defeat Desert Boss!';
+      if (stepText) stepText.textContent = typeof t === 'function' ? t('gtut.step6_text', 'Weapons fire automatically! Slay monsters and defeat Desert Boss!') : 'Weapons fire automatically! Slay monsters and defeat Desert Boss!';
       if (hand) hand.classList.add('hidden');
       if (btnAction) {
         btnAction.classList.remove('hidden');
-        btnAction.textContent = typeof t === 'function' ? t('gtut.done', 'Done 🎉') : 'Done 🎉';
+        btnAction.textContent = typeof t === 'function' ? t('gtut.done', 'Done') : 'Done';
       }
       setTimeout(() => {
         if (this.gtutActive && this.gtutStep === 6) {

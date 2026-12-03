@@ -1,0 +1,1145 @@
+/**
+ * DESERT OUTPOST: COHESIVE SPRITE, GEAR & CHARACTER ANIMATION ENGINE
+ * Replaces mismatched static dataset PNGs with unified Desert-Mafia visuals
+ * and smooth procedural canvas animations.
+ */
+(function (global) {
+  const TIER_PALETTES = {
+    1:  { primary: '#94a3b8', dark: '#475569', accent: '#cbd5e1', glow: '#64748b' },
+    2:  { primary: '#4ade80', dark: '#15803d', accent: '#bbf7d0', glow: '#22c55e' },
+    3:  { primary: '#60a5fa', dark: '#1d4ed8', accent: '#bfdbfe', glow: '#3b82f6' },
+    4:  { primary: '#c084fc', dark: '#6b21a8', accent: '#e9d5ff', glow: '#a855f7' },
+    5:  { primary: '#fb923c', dark: '#9a3412', accent: '#fed7aa', glow: '#f97316' },
+    6:  { primary: '#f87171', dark: '#991b1b', accent: '#fecaca', glow: '#ef4444' },
+    7:  { primary: '#fbbf24', dark: '#92400e', accent: '#fef08a', glow: '#f59e0b' },
+    8:  { primary: '#e879f9', dark: '#701a75', accent: '#f5d0fe', glow: '#d946ef' },
+    9:  { primary: '#fb7185', dark: '#881337', accent: '#ffe4e6', glow: '#f43f5e' },
+    10: { primary: '#fde047', dark: '#450a0a', accent: '#ffffff', glow: '#e11d48' }
+  };
+
+  function getTierPalette(tier) {
+    const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
+    return TIER_PALETTES[t] || TIER_PALETTES[1];
+  }
+
+  const gearUrlCache = new Map();
+  const gearImgCache = new Map();
+
+  function drawGearShape(ctx, type, tier, size = 64) {
+    const pal = getTierPalette(tier);
+    const s = size / 64;
+    ctx.save();
+    ctx.scale(s, s);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const outline = '#090d16';
+
+    // Subtle tier aura for high tiers
+    if (tier >= 5) {
+      const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 28);
+      grad.addColorStop(0, pal.glow + '55');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(32, 32, 28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    switch (type) {
+      case 'dagger': {
+        ctx.translate(32, 32);
+        ctx.rotate(-Math.PI / 4);
+        // Blade
+        ctx.fillStyle = pal.primary;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -24);
+        ctx.lineTo(7, 4);
+        ctx.lineTo(0, 8);
+        ctx.lineTo(-7, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Fuller highlight
+        ctx.fillStyle = pal.accent;
+        ctx.beginPath();
+        ctx.moveTo(0, -21);
+        ctx.lineTo(2, 2);
+        ctx.lineTo(0, 4);
+        ctx.closePath();
+        ctx.fill();
+        // Crossguard
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-10, 4, 20, 4);
+        ctx.strokeRect(-10, 4, 20, 4);
+        // Handle
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-3.5, 8, 7, 13);
+        ctx.strokeRect(-3.5, 8, 7, 13);
+        // Pommel
+        ctx.fillStyle = pal.glow;
+        ctx.beginPath();
+        ctx.arc(0, 22, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        break;
+      }
+
+      case 'bow': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Bow limbs
+        ctx.strokeStyle = pal.dark;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(10, 22);
+        ctx.quadraticCurveTo(32, 10, 54, 22);
+        ctx.stroke();
+        ctx.strokeStyle = pal.primary;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(10, 22);
+        ctx.quadraticCurveTo(32, 10, 54, 22);
+        ctx.stroke();
+        // Bowstring
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(10, 22);
+        ctx.lineTo(32, 34);
+        ctx.lineTo(54, 22);
+        ctx.stroke();
+        // Stock / rail
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        ctx.fillRect(28, 12, 8, 40);
+        ctx.strokeRect(28, 12, 8, 40);
+        // Loaded Glowing Bolt
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(32, 36);
+        ctx.lineTo(32, 8);
+        ctx.stroke();
+        ctx.fillStyle = pal.glow;
+        ctx.beginPath();
+        ctx.moveTo(32, 4);
+        ctx.lineTo(37, 13);
+        ctx.lineTo(27, 13);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
+      case 'firearm': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Receiver & Barrel
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(8, 22, 42, 12);
+        ctx.strokeRect(8, 22, 42, 12);
+        // Accent Slide
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(10, 22, 36, 5);
+        // Extended barrel
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(50, 24, 9, 6);
+        ctx.strokeRect(50, 24, 9, 6);
+        // Grip
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.moveTo(14, 34);
+        ctx.lineTo(24, 34);
+        ctx.lineTo(20, 50);
+        ctx.lineTo(10, 50);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Magazine
+        ctx.fillStyle = pal.dark;
+        ctx.fillRect(30, 34, 7, 15);
+        ctx.strokeRect(30, 34, 7, 15);
+        // Sight dot
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(20, 18, 10, 4);
+        break;
+      }
+
+      case 'laser': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Chassis
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(10, 20, 36, 24);
+        ctx.strokeRect(10, 20, 36, 24);
+        // Cooling fins
+        ctx.fillStyle = pal.dark;
+        for (let i = 0; i < 3; i++) {
+          ctx.fillRect(14 + i * 9, 16, 6, 32);
+          ctx.strokeRect(14 + i * 9, 16, 6, 32);
+        }
+        // Emitter barrel
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(46, 24, 10, 16);
+        ctx.strokeRect(46, 24, 10, 16);
+        // Glowing beam core
+        ctx.fillStyle = pal.accent;
+        ctx.beginPath();
+        ctx.arc(54, 32, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(54, 32, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+
+      case 'molotov': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Flame wick
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(32, 6);
+        ctx.quadraticCurveTo(42, 12, 36, 20);
+        ctx.quadraticCurveTo(24, 18, 32, 6);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(33, 14, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Bottle neck & body
+        ctx.fillStyle = pal.dark;
+        ctx.beginPath();
+        ctx.moveTo(27, 18);
+        ctx.lineTo(37, 18);
+        ctx.lineTo(38, 28);
+        ctx.lineTo(44, 35);
+        ctx.lineTo(44, 54);
+        ctx.lineTo(20, 54);
+        ctx.lineTo(20, 35);
+        ctx.lineTo(26, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Fuel liquid inside
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(23, 37, 18, 14);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(26, 20, 12, 4);
+        break;
+      }
+
+      case 'flamethrower': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Fuel tank
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(10, 26, 16, 24);
+        ctx.strokeRect(10, 26, 16, 24);
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(13, 30, 10, 6);
+        // Main barrel
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(24, 24, 26, 10);
+        ctx.strokeRect(24, 24, 26, 10);
+        // Nozzle + flame
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(50, 28);
+        ctx.lineTo(60, 21);
+        ctx.lineTo(56, 29);
+        ctx.lineTo(61, 35);
+        ctx.lineTo(50, 31);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
+      case 'cryo_grenade': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Pin & Cap
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(24, 10, 16, 7);
+        ctx.strokeRect(24, 10, 16, 7);
+        ctx.beginPath();
+        ctx.arc(43, 14, 4, 0, Math.PI * 2);
+        ctx.stroke();
+        // Canister body
+        ctx.fillStyle = '#0e7490';
+        ctx.beginPath();
+        ctx.roundRect(18, 17, 28, 37, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Cryo core band
+        ctx.fillStyle = '#67e8f9';
+        ctx.fillRect(19, 28, 26, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(29, 24, 6, 20);
+        ctx.fillRect(22, 31, 20, 6);
+        break;
+      }
+
+      case 'tesla': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Base
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(16, 46, 32, 10);
+        ctx.strokeRect(16, 46, 32, 10);
+        // Coil pillar
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(26, 22, 12, 24);
+        ctx.strokeRect(26, 22, 12, 24);
+        // Copper rings
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(22, 28, 20, 3.5);
+        ctx.fillRect(22, 36, 20, 3.5);
+        // Plasma dome
+        ctx.fillStyle = pal.primary;
+        ctx.beginPath();
+        ctx.arc(32, 16, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Spark
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(15, 10);
+        ctx.lineTo(23, 15);
+        ctx.moveTo(49, 10);
+        ctx.lineTo(41, 15);
+        ctx.stroke();
+        break;
+      }
+
+      case 'mortar': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Baseplate
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(14, 46, 36, 9);
+        ctx.strokeRect(14, 46, 36, 9);
+        // Angled mortar tube
+        ctx.save();
+        ctx.translate(32, 42);
+        ctx.rotate(-0.45);
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-9, -32, 18, 34);
+        ctx.strokeRect(-9, -32, 18, 34);
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(-10, -34, 20, 7);
+        ctx.strokeRect(-10, -34, 20, 7);
+        ctx.restore();
+        // Bipod leg
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(28, 28);
+        ctx.lineTo(44, 46);
+        ctx.stroke();
+        break;
+      }
+
+      case 'belt': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        // Leather strap
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(8, 23, 48, 18);
+        ctx.strokeRect(8, 23, 48, 18);
+        // Brass bullets
+        for (let i = 0; i < 5; i++) {
+          const x = 12 + i * 9;
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(x, 19, 6, 22);
+          ctx.strokeRect(x, 19, 6, 22);
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.moveTo(x, 19);
+          ctx.lineTo(x + 3, 13);
+          ctx.lineTo(x + 6, 19);
+          ctx.closePath();
+          ctx.fill();
+        }
+        break;
+      }
+
+      case 'scope': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Tube
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(10, 26, 36, 12);
+        ctx.strokeRect(10, 26, 36, 12);
+        // Front lens bell
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(42, 22, 12, 20);
+        ctx.strokeRect(42, 22, 12, 20);
+        // Glowing lens
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(51, 24, 4, 16);
+        // Turret dial
+        ctx.fillStyle = pal.glow;
+        ctx.fillRect(26, 20, 8, 6);
+        ctx.strokeRect(26, 20, 8, 6);
+        break;
+      }
+
+      case 'speed_loader': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Mag 1
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(14, 14, 14, 36);
+        ctx.strokeRect(14, 14, 14, 36);
+        // Mag 2
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(34, 18, 14, 34);
+        ctx.strokeRect(34, 18, 14, 34);
+        // Coupler band + speed chevron
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(12, 28, 38, 9);
+        ctx.strokeRect(12, 28, 38, 9);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(33, 21);
+        ctx.lineTo(26, 32);
+        ctx.lineTo(31, 32);
+        ctx.lineTo(28, 43);
+        ctx.lineTo(38, 30);
+        ctx.lineTo(32, 30);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
+      case 'drone': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.3;
+        // Arms
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(14, 18);
+        ctx.lineTo(50, 46);
+        ctx.moveTo(50, 18);
+        ctx.lineTo(14, 46);
+        ctx.stroke();
+        // Rotors
+        [[14, 18], [50, 18], [14, 46], [50, 46]].forEach(([rx, ry]) => {
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+        // Body core
+        ctx.fillStyle = pal.primary;
+        ctx.beginPath();
+        ctx.arc(32, 32, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(32, 32, 4, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+
+      case 'vest': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(18, 12);
+        ctx.lineTo(26, 12);
+        ctx.lineTo(32, 20);
+        ctx.lineTo(38, 12);
+        ctx.lineTo(46, 12);
+        ctx.lineTo(50, 26);
+        ctx.lineTo(46, 52);
+        ctx.lineTo(18, 52);
+        ctx.lineTo(14, 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Kevlar plate
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(22, 25, 20, 19);
+        ctx.strokeRect(22, 25, 20, 19);
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(25, 31, 14, 4);
+        break;
+      }
+
+      case 'shield': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(14, 10);
+        ctx.lineTo(50, 10);
+        ctx.lineTo(50, 34);
+        ctx.quadraticCurveTo(50, 50, 32, 56);
+        ctx.quadraticCurveTo(14, 50, 14, 34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Inner trim + viewport
+        ctx.strokeStyle = pal.primary;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(19, 15, 26, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(22, 18, 20, 6);
+        break;
+      }
+
+      case 'landmine': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = '#3f3f46';
+        ctx.beginPath();
+        ctx.arc(32, 34, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#71717a';
+        ctx.beginPath();
+        ctx.arc(32, 34, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Armed center LED
+        ctx.fillStyle = pal.glow;
+        ctx.beginPath();
+        ctx.arc(32, 34, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(30.5, 32.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+
+      case 'barrier': {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        // Posts
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(12, 18, 8, 34);
+        ctx.strokeRect(12, 18, 8, 34);
+        ctx.fillRect(44, 18, 8, 34);
+        ctx.strokeRect(44, 18, 8, 34);
+        // Main crossbar
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(8, 26, 48, 12);
+        ctx.strokeRect(8, 26, 48, 12);
+        // Hazard diagonal stripes
+        ctx.fillStyle = '#090d16';
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(12 + i * 11, 26);
+          ctx.lineTo(17 + i * 11, 26);
+          ctx.lineTo(13 + i * 11, 38);
+          ctx.lineTo(8 + i * 11, 38);
+          ctx.closePath();
+          ctx.fill();
+        }
+        // Top steel spikes
+        ctx.fillStyle = pal.primary;
+        [16, 32, 48].forEach(sx => {
+          ctx.beginPath();
+          ctx.moveTo(sx - 4, 26);
+          ctx.lineTo(sx, 14);
+          ctx.lineTo(sx + 4, 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+        break;
+      }
+
+      case 'card':
+      default: {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.roundRect(8, 16, 48, 32, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Gold stripe & chip
+        ctx.fillStyle = pal.primary;
+        ctx.fillRect(10, 22, 44, 6);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(14, 33, 10, 8);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '900 10px sans-serif';
+        ctx.fillText('$', 42, 42);
+        break;
+      }
+    }
+
+    // Small tier pips at bottom edge for Tier >= 4
+    if (tier >= 4) {
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath();
+      ctx.arc(54, 54, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function renderGearDataURL(type, tier = 1) {
+    const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
+    const key = `${type}_${t}`;
+    if (gearUrlCache.has(key)) return gearUrlCache.get(key);
+    if (typeof document === 'undefined') return '';
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      drawGearShape(ctx, type, t, 64);
+    }
+    const url = canvas.toDataURL('image/png');
+    gearUrlCache.set(key, url);
+    return url;
+  }
+
+  function getGearImage(type, tier = 1) {
+    const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
+    const key = `${type}_${t}`;
+    if (gearImgCache.has(key)) return gearImgCache.get(key);
+    if (typeof Image === 'undefined') return null;
+    const url = renderGearDataURL(type, t);
+    const img = new Image();
+    img.src = url;
+    gearImgCache.set(key, img);
+    return img;
+  }
+
+  // ==========================================
+  // UNIFIED ANIMATED CANVAS BATTLEFIELD RENDERER
+  // ==========================================
+  function drawDesertBackdrop(ctx, w, h, gameTime) {
+    // Rich warm canyon sand gradient (zero jarring white grid lines)
+    const sandGrad = ctx.createLinearGradient(0, 0, 0, h);
+    sandGrad.addColorStop(0, '#5c2d12');
+    sandGrad.addColorStop(0.45, '#8c4920');
+    sandGrad.addColorStop(1, '#3b1c0b');
+    ctx.fillStyle = sandGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle canyon road convoy lane down the middle
+    const roadW = Math.min(w * 0.56, 220);
+    const roadX = (w - roadW) / 2;
+    ctx.fillStyle = 'rgba(41, 20, 8, 0.35)';
+    ctx.fillRect(roadX, 0, roadW, h);
+
+    // Subtle scrolling tire tracks / wind lines
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.08)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([16, 20]);
+    ctx.lineDashOffset = -(gameTime * 18) % 36;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.5 - 32, 0);
+    ctx.lineTo(w * 0.5 - 32, h);
+    ctx.moveTo(w * 0.5 + 32, 0);
+    ctx.lineTo(w * 0.5 + 32, h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Stylized Desert Cacti & Rocks on the outer flanks
+    const props = [
+      { kind: 'cactus', x: 24, y: h * 0.22 },
+      { kind: 'rock',   x: w - 34, y: h * 0.18 },
+      { kind: 'rock',   x: 28, y: h * 0.54 },
+      { kind: 'cactus', x: w - 26, y: h * 0.48 }
+    ];
+    props.forEach(pr => {
+      ctx.save();
+      ctx.translate(pr.x, pr.y);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 14, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (pr.kind === 'cactus') {
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(-4, -14, 8, 24);
+        ctx.fillRect(-12, -8, 8, 5);
+        ctx.fillRect(-12, -14, 5, 11);
+        ctx.fillRect(4, -4, 8, 5);
+        ctx.fillRect(7, -11, 5, 11);
+      } else {
+        ctx.fillStyle = '#57534e';
+        ctx.beginPath();
+        ctx.moveTo(-12, 8);
+        ctx.lineTo(-8, -6);
+        ctx.lineTo(4, -9);
+        ctx.lineTo(13, 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // Outpost defensive perimeter line
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.moveTo(12, h - 42);
+    ctx.lineTo(w - 12, h - 42);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawHeroAndBunker(ctx, heroX, heroY, gameTime, recoil = 0) {
+    ctx.save();
+    // Reinforced Steel & Sandbag Bunker
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.ellipse(heroX, heroY + 20, 42, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(heroX - 36, heroY - 2, 72, 26, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hazard stripe trim
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(heroX - 30, heroY + 14, 60, 4);
+
+    // Twin Turret Barrels with recoil kick
+    const kick = Math.max(0, recoil) * 5;
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(heroX - 24, heroY - 12 + kick, 7, 14);
+    ctx.strokeRect(heroX - 24, heroY - 12 + kick, 7, 14);
+    ctx.fillRect(heroX + 17, heroY - 12 + kick, 7, 14);
+    ctx.strokeRect(heroX + 17, heroY - 12 + kick, 7, 14);
+
+    if (recoil > 0.4) {
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(heroX - 20.5, heroY - 14 + kick, 4, 0, Math.PI * 2);
+      ctx.arc(heroX + 20.5, heroY - 14 + kick, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Animated Mafia Commander
+    const bob = Math.sin(gameTime * 4.5) * 1.6;
+    ctx.translate(heroX, heroY - 8 + bob);
+    // Trench coat shoulders
+    ctx.fillStyle = '#09090b';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-16, 12);
+    ctx.lineTo(-12, -4);
+    ctx.lineTo(12, -4);
+    ctx.lineTo(16, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Crimson Tie
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-2, -3, 4, 11);
+    // Head
+    ctx.fillStyle = '#fcd34d';
+    ctx.fillRect(-7, -14, 14, 11);
+    // Shades
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(-6, -11, 5, 3.5);
+    ctx.fillRect(1, -11, 5, 3.5);
+    // Cigar ember glow
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(3, -6, 6, 2);
+    ctx.fillStyle = (Math.sin(gameTime * 8) > 0) ? '#f97316' : '#ef4444';
+    ctx.fillRect(8, -6, 2.5, 2.5);
+    // Fedora Hat
+    ctx.fillStyle = '#18181b';
+    ctx.fillRect(-14, -15, 28, 3.5);
+    ctx.fillRect(-9, -23, 18, 8);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-9, -17, 18, 2);
+    ctx.restore();
+  }
+
+  function drawBossGraphic(ctx, bossId, x, y, r, gameTime, isLocked = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    if (isLocked) {
+      ctx.filter = 'brightness(0.18) drop-shadow(0 0 8px #9333ea)';
+    }
+    const hover = Math.sin(gameTime * 3.5) * 3;
+    ctx.translate(0, hover);
+    const s = r / 42;
+    ctx.scale(s, s);
+
+    if (bossId === 'chizuru') {
+      // Capo Chizuru Yamamoto
+      ctx.fillStyle = '#18181b';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-30, 32);
+      ctx.lineTo(-22, -6);
+      ctx.lineTo(22, -6);
+      ctx.lineTo(30, 32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Crimson inner lapel + gold chain
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(-10, -6);
+      ctx.lineTo(10, -6);
+      ctx.lineTo(4, 24);
+      ctx.lineTo(-4, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(0, 6, 12, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      // Head + cyber visor
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(-11, -24, 22, 18);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(-13, -29, 26, 8);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-9, -19, 18, 5);
+      // Dual plasma pistols
+      const gunOsc = Math.sin(gameTime * 6) * 2;
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(-36, 4 + gunOsc, 16, 8);
+      ctx.fillRect(20, 4 - gunOsc, 16, 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-38, 6 + gunOsc, 5, 4);
+      ctx.fillRect(33, 6 - gunOsc, 5, 4);
+    } else if (bossId === 'mech_titan') {
+      // Mech Titan GM-X
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(-26, -16, 52, 46);
+      ctx.strokeRect(-26, -16, 52, 46);
+      // Shoulder missile pods
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.fillRect(-38, -22, 14, 20);
+      ctx.strokeRect(-38, -22, 14, 20);
+      ctx.fillRect(24, -22, 14, 20);
+      ctx.strokeRect(24, -22, 14, 20);
+      // Glowing cyan chest core
+      const pulse = 0.75 + Math.sin(gameTime * 7) * 0.25;
+      ctx.fillStyle = `rgba(34, 211, 238, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(0, 6, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 6, 4, 0, Math.PI * 2);
+      ctx.fill();
+      // Visor head
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(-14, -28, 28, 12);
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(-10, -24, 20, 4);
+    } else if (bossId === 'golden_scorpion') {
+      // Golden Venom Emperor Scorpion
+      const tailWag = Math.sin(gameTime * 5) * 6;
+      // Curved stinger tail
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(18 + tailWag, -36, 4 + tailWag, -40);
+      ctx.stroke();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(4 + tailWag, -40, 6, 0, Math.PI * 2);
+      ctx.fill();
+      // Carapace
+      ctx.fillStyle = '#854d0e';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 24, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Giant Pincers
+      const snap = Math.sin(gameTime * 7) * 3;
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.arc(-26, 20 + snap, 10, 0, Math.PI * 2);
+      ctx.arc(26, 20 - snap, 10, 0, Math.PI * 2);
+      ctx.fill();
+      // Eyes
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-7, 14, 4, 4);
+      ctx.fillRect(3, 14, 4, 4);
+    } else if (bossId === 'cyber_dragon') {
+      // Cyber Dragon Shenron
+      const sway = Math.sin(gameTime * 4) * 5;
+      // Wings / Dorsal fins
+      ctx.fillStyle = '#4f46e5';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -4);
+      ctx.lineTo(-40, -24 + sway);
+      ctx.lineTo(-32, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(10, -4);
+      ctx.lineTo(40, -24 - sway);
+      ctx.lineTo(32, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Dragon Head & Horns
+      ctx.fillStyle = '#312e81';
+      ctx.beginPath();
+      ctx.moveTo(0, 32);
+      ctx.lineTo(-18, -14);
+      ctx.lineTo(18, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#c084fc';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-10, -14);
+      ctx.lineTo(-22, -34);
+      ctx.moveTo(10, -14);
+      ctx.lineTo(22, -34);
+      ctx.stroke();
+      // Glowing plasma eyes & maw
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-9, 2, 5, 4);
+      ctx.fillRect(4, 2, 5, 4);
+      ctx.fillStyle = '#a5f3fc';
+      ctx.beginPath();
+      ctx.arc(0, 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Stage 5: Don Corleone
+      ctx.fillStyle = '#09090b';
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-32, 34);
+      ctx.lineTo(-20, -8);
+      ctx.lineTo(20, -8);
+      ctx.lineTo(32, 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Gold tie & obsidian aura
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-4, -8, 8, 28);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(-10, -24, 20, 16);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(-9, -19, 7, 4);
+      ctx.fillRect(2, -19, 7, 4);
+      // Fedora
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(-20, -26, 40, 5);
+      ctx.fillRect(-13, -38, 26, 12);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-13, -30, 26, 3);
+    }
+
+    ctx.restore();
+  }
+
+  function drawEnemy(ctx, e, gameTime, curStage = 1) {
+    ctx.save();
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(e.x, e.y + e.radius * 0.85, e.radius * 0.85, e.radius * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hit squash & stretch
+    const hitScale = (e.hitFlash > 0) ? 1.12 : 1.0;
+
+    if (e.type === 'boss') {
+      const pulse = (Math.sin((gameTime || 0) * 6) + 1) * 0.5;
+      ctx.fillStyle = `rgba(168, 85, 247, ${0.18 + pulse * 0.22})`;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 14 + pulse * 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (e.shieldHp > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([8, 4]);
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.radius + 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (e.bossRole === 'healer') {
+        // Wave 5 Mini Boss Cyber Medic
+        ctx.save();
+        ctx.translate(e.x, e.y + Math.sin(gameTime * 4) * 3);
+        ctx.scale(hitScale, hitScale);
+        ctx.fillStyle = '#064e3b';
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 0.82, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(-4, -12, 8, 24);
+        ctx.fillRect(-12, -4, 24, 8);
+        ctx.restore();
+      } else {
+        const stageIds = ['chizuru', 'mech_titan', 'golden_scorpion', 'cyber_dragon', 'don_corleone'];
+        const bossId = stageIds[(curStage - 1) % stageIds.length] || 'chizuru';
+        drawBossGraphic(ctx, bossId, e.x, e.y, e.radius * hitScale, gameTime, false);
+      }
+    } else {
+      const phase = (gameTime * 10) + (e.x * 0.1);
+      const stepBob = Math.abs(Math.sin(phase)) * 2.5;
+      const tilt = Math.sin(phase) * 0.08;
+      ctx.save();
+      ctx.translate(e.x, e.y - stepBob);
+      ctx.rotate(tilt);
+      ctx.scale(hitScale, hitScale);
+
+      if (e.type === 'scorpion') {
+        // Animated Sand Scorpion
+        const tailSway = Math.sin(gameTime * 8 + e.y * 0.1) * 3;
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -2);
+        ctx.quadraticCurveTo(6 + tailSway, -14, 0 + tailSway, -15);
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(tailSway, -15, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#9a3412';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 9, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(-11, 5, 4, 5);
+        ctx.fillRect(7, 5, 4, 5);
+      } else if (e.type === 'mech_tank') {
+        // Armored Desert Tank with animated treads
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-17, -14, 7, 28);
+        ctx.strokeRect(-17, -14, 7, 28);
+        ctx.fillRect(10, -14, 7, 28);
+        ctx.strokeRect(10, -14, 7, 28);
+        // Hull
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-11, -12, 22, 24);
+        ctx.strokeRect(-11, -12, 22, 24);
+        // Turret & Cannon barrel pointing down
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.arc(0, -1, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-2.5, 4, 5, 14);
+      } else if (e.type === 'gunner') {
+        // Syndicate Rifleman
+        ctx.fillStyle = '#1e3a8a';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-6, -2, 12, 4);
+        // Rifle
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(5, 2, 4, 12);
+      } else {
+        // Desert Thug Marauder
+        ctx.fillStyle = '#7f1d1d';
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Bandana + Eyes
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(-9, -6, 18, 5);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-5, 1, 3, 3);
+        ctx.fillRect(2, 1, 3, 3);
+      }
+      ctx.restore();
+    }
+
+    if (e.hitFlash > 0) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp HP bar
+    const barW = e.radius * 2.2;
+    const hpPct = Math.max(0, e.hp / e.maxHp);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(e.x - barW / 2, e.y - e.radius - 9, barW, 4);
+    ctx.fillStyle = (e.type === 'boss') ? '#a855f7' : '#22c55e';
+    ctx.fillRect(e.x - barW / 2, e.y - e.radius - 9, barW * hpPct, 4);
+    ctx.restore();
+  }
+
+  function renderBossShowcaseDataURL(bossId, isLocked = false) {
+    if (typeof document === 'undefined') return '';
+    const canvas = document.createElement('canvas');
+    canvas.width = 180;
+    canvas.height = 180;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      drawBossGraphic(ctx, bossId, 90, 96, 66, 0.5, isLocked);
+    }
+    return canvas.toDataURL('image/png');
+  }
+
+  global.OutpostSprites = {
+    getTierPalette,
+    renderGearDataURL,
+    getGearImage,
+    drawDesertBackdrop,
+    drawHeroAndBunker,
+    drawBossGraphic,
+    drawEnemy,
+    renderBossShowcaseDataURL
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

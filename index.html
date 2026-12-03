@@ -6,7 +6,7 @@
   <title>Desert Outpost: Merge Defense</title>
   <!-- YOUTUBE PLAYABLES SDK -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="style.css?v=20261113_v20_merge_tier_fix">
+  <link rel="stylesheet" href="style.css?v=20261203_v21_unslop">
 </head>
 <body>
   <div id="game-container">
@@ -26,14 +26,12 @@
         <span id="player-energy" class="hud-text">30/30</span>
       </div>
       <div class="hud-tools">
-        <button id="btn-lang-toggle" class="hud-mini-btn" title="Language: English (Click to toggle)">🇬🇧 EN</button>
-        <button id="btn-tutorial-open" class="hud-mini-btn" title="Tutorial">❓</button>
+        <button id="btn-lang-toggle" class="hud-mini-btn" title="Language: English (Click to toggle)">EN</button>
+        <button id="btn-tutorial-open" class="hud-mini-btn" title="Tutorial">?</button>
         <button id="btn-save-code" class="btn-pkg-reset" title="Cloud Save Code">
-          <img src="assets/icons/save_code.png" class="pixel-mini-icon" alt="">
           <span data-i18n="hud.save_code_btn">Cloud Save</span>
         </button>
         <button id="btn-battle-pause" class="btn-battle-pause-top hidden" title="Pause Match">
-          <img src="assets/icons/pause.png" class="pixel-btn-icon" alt="Pause">
           <span>Pause</span>
         </button>
         <button id="btn-sound" class="hud-mini-btn" title="Mute / Unmute"><img id="img-sound-icon" src="assets/icons/sound_on.png" class="pixel-btn-icon" alt="Sound" style="margin:0;"></button>
@@ -52,7 +50,7 @@
         <div class="milestone-progress-group">
           <div class="milestone-label-row">
             <span class="milestone-season-title" data-i18n="lobby.milestone_title">Stage & Boss Milestones</span>
-            <span class="milestone-badge"><span id="milestone-pts-text">450 / 2000</span> <b id="milestone-btn-badge" class="milestone-claim-pill hidden"><img src="assets/icons/star.png" class="pixel-mini-icon"> <span data-i18n="lobby.claim_reward">Claim</span></b></span>
+            <span class="milestone-badge"><span id="milestone-pts-text">450 / 2000</span> <b id="milestone-btn-badge" class="milestone-claim-pill hidden"><span data-i18n="lobby.claim_reward">Claim</span></b></span>
           </div>
           <div class="milestone-bar-bg">
             <div id="milestone-bar-fill" class="milestone-bar-fill" style="width: 22%;"></div>
@@ -83,7 +81,7 @@
 
           <!-- BOSS SPECIAL TRAIT BANNER & UNLOCK REQUIREMENT -->
           <div class="boss-trait-card">
-            <div class="trait-icon-badge"><img src="assets/icons/star.png" class="pixel-mini-icon"> <span data-i18n="lobby.boss_trait">Boss Trait</span></div>
+            <div class="trait-icon-badge"><span data-i18n="lobby.boss_trait">Boss Trait</span></div>
             <p id="boss-trait-desc" class="boss-trait-desc">
               Fires sweeping Mega Laser beams & summons armored scorpions to raid the outpost!
             </p>
@@ -124,7 +122,7 @@
           <div class="boss-battle-action">
             <button id="btn-enter-run" class="btn btn-giant-battle">
               <span class="btn-battle-glow"></span>
-              <span id="btn-battle-icon-el" class="btn-battle-icon"><img src="assets/icons/swords.png" class="pixel-btn-icon" alt=""></span>
+              <span id="btn-battle-icon-el" class="btn-battle-icon hidden"></span>
               <div class="btn-battle-text">
                 <span id="btn-battle-title-el" class="battle-title-main" data-i18n="lobby.btn_battle">START MISSION</span>
                 <span id="btn-battle-sub-el" class="battle-cost-sub">Backpack & Firepower (Cost <img src="assets/icons/energy.png" class="pixel-mini-icon"> 5)</span>
@@ -177,7 +175,7 @@
             </div>
           </div>
           <button id="btn-claim-weekly-rank" class="btn btn-claim-rank">
-            <img src="assets/icons/star.png" class="pixel-mini-icon"> <span data-i18n="lb.weekly_claim">🎁 Claim Weekly Rewards (+50 Gems & +1,000 Gold)</span>
+            <span data-i18n="lb.weekly_claim">Claim Weekly Rewards (+50 Gems & +1,000 Gold)</span>
           </button>
         </div>
 
@@ -203,7 +201,7 @@
         </div>
 
         <!-- FREE AD SUPPLY CHESTS SECTION -->
-        <div class="shop-section-title"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> <span data-i18n="shop.sec_free">FREE AD SUPPLY</span></div>
+        <div class="shop-section-title"><span data-i18n="shop.sec_free">FREE AD SUPPLY</span></div>
         <div class="market-deals-grid free-ad-grid">
           <div class="deal-card ad-deal-card">
             <div class="deal-icon">
@@ -212,7 +210,7 @@
             <h4 data-i18n="shop.chest_energy_title">Free Energy Chest</h4>
             <p data-i18n="shop.chest_energy_desc">Instantly restores +10 Energy to keep battling in campaign!</p>
             <button id="btn-ad-free-energy" class="btn btn-ad-claim">
-              <span class="ad-tag-mini"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> AD</span> <span data-i18n="shop.btn_ad_energy">Watch Ad (+10 Energy)</span>
+              <span class="ad-tag-mini">AD</span> <span data-i18n="shop.btn_ad_energy">Watch Ad (+10 Energy)</span>
             </button>
           </div>
           <div class="deal-card ad-deal-card">
@@ -222,13 +220,13 @@
             <h4 data-i18n="shop.chest_gem_title">Free Diamond Chest</h4>
             <p data-i18n="shop.chest_gem_desc">Receive +10 Gems to open Godfather chests or revive base!</p>
             <button id="btn-ad-free-gems" class="btn btn-ad-claim">
-              <span class="ad-tag-mini"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> AD</span> <span data-i18n="shop.btn_ad_gem">Watch Ad (+10 Gems)</span>
+              <span class="ad-tag-mini">AD</span> <span data-i18n="shop.btn_ad_gem">Watch Ad (+10 Gems)</span>
             </button>
           </div>
         </div>
 
         <!-- MYSTERY CHESTS SECTION -->
-        <div class="shop-section-title"><img src="assets/icons/chest_gold.png" class="pixel-mini-icon"> <span data-i18n="shop.sec_chests">WEAPON & MATERIAL CHESTS</span></div>
+        <div class="shop-section-title"><span data-i18n="shop.sec_chests">WEAPON & MATERIAL CHESTS</span></div>
         <div class="market-deals-grid chests-grid">
           <div class="deal-card chest-wood">
             <div class="deal-icon">
@@ -236,7 +234,7 @@
             </div>
             <h4 data-i18n="shop.chest_wood_title">Wooden Supply Chest</h4>
             <p data-i18n="shop.chest_wood_desc">Contains 10 - 25 Common & Defensive weapon shards.</p>
-            <button id="btn-buy-wood-chest" class="btn btn-buy-deal"><img src="assets/icons/gold_coin.png" class="pixel-mini-icon"> <span data-i18n="shop.btn_wood_buy">Buy Wooden Chest</span></button>
+            <button id="btn-buy-wood-chest" class="btn btn-buy-deal"><img src="assets/icons/gold_coin.png" class="pixel-mini-icon"> <span>500</span></button>
           </div>
           <div class="deal-card chest-silver">
             <div class="deal-icon">
@@ -255,7 +253,7 @@
             </div>
             <h4 data-i18n="shop.chest_gold_title">Godfather Golden Chest</h4>
             <p data-i18n="shop.chest_gold_desc">Contains 80 - 160 High-tier shards with guaranteed legendary drops!</p>
-            <button id="btn-buy-gold-chest" class="btn btn-buy-deal gem-deal"><img src="assets/icons/gem.png" class="pixel-mini-icon"> <span data-i18n="shop.btn_gold_buy">Buy Gold Chest</span></button>
+            <button id="btn-buy-gold-chest" class="btn btn-buy-deal gem-deal"><img src="assets/icons/gem.png" class="pixel-mini-icon"> <span>80</span></button>
           </div>
         </div>
       </div>
@@ -263,11 +261,11 @@
       <!-- LOBBY 4-TAB BOTTOM NAVIGATION (GIỐNG IDLE MAFIA VIDEO 34) -->
       <nav class="lobby-bottom-nav">
         <button class="nav-tab-btn active" data-tab="battle">
-          <span class="nav-icon"><img src="assets/weapons/dagger_lv1.png" class="pixel-nav-icon" alt="Battle"></span>
+          <span class="nav-icon"><img src="assets/icons/swords.png" class="pixel-nav-icon" alt="Battle"></span>
           <span class="nav-label" data-i18n="tab.battle">Battle</span>
         </button>
         <button class="nav-tab-btn" data-tab="arsenal">
-          <span class="nav-icon"><img src="assets/icons/chest_wood.png" class="pixel-nav-icon" alt="Equip"></span>
+          <span class="nav-icon"><img src="assets/icons/backpack_icon.png" class="pixel-nav-icon" alt="Equip"></span>
           <span class="nav-label" data-i18n="tab.equip">Arsenal</span>
         </button>
         <button class="nav-tab-btn" data-tab="rank">
@@ -292,7 +290,7 @@
         </div>
         <div class="bars-group">
           <div class="dual-bar shield-bar">
-            <span class="bar-lbl"><img src="assets/defense/shield_lv1.png" class="pixel-mini-icon" alt="Shield"> <span id="bp-shield-text">100 / 100</span></span>
+            <span class="bar-lbl"><svg class="pixel-mini-icon" viewBox="0 0 16 16" fill="#38bdf8"><path d="M8 1L2 3.5V8c0 3.7 2.6 6.4 6 7.5 3.4-1.1 6-3.8 6-7.5V3.5L8 1z"/></svg> <span id="bp-shield-text">100 / 100</span></span>
             <div id="bp-shield-fill" class="bar-fill blue-fill" style="width: 100%;"></div>
           </div>
           <div class="dual-bar hp-bar">
@@ -302,14 +300,14 @@
         </div>
       </div>
 
-      <!-- GRID SHIFT BAR (DỜI VÙNG Ô 3x3 TRÁI / PHẢI / LÊN / XUỐNG TỰ DO - YÊU CẦU 5) -->
+      <!-- GRID SHIFT BAR (DỜI VÙNG Ô 3x3 TRÁI / PHẢI / LÊN / XUỐNG TỰ DO) -->
       <div class="grid-shift-bar">
         <span class="shift-hint backpack-guide-text" data-i18n="bp.shift_hint">Shift suitcase or drag freely:</span>
         <div class="shift-btns-group">
-          <button id="btn-shift-left" class="btn-shift" type="button" title="Shift suitcase left" data-i18n-title="bp.btn_left_title"><img src="assets/icons/arrow_left.png" class="pixel-mini-icon" alt=""> <span data-i18n="bp.btn_left">Left</span></button>
-          <button id="btn-shift-up" class="btn-shift" type="button" title="Shift suitcase up" data-i18n-title="bp.btn_up_title"><img src="assets/icons/arrow_up.png" class="pixel-mini-icon" alt=""> <span data-i18n="bp.btn_up">Up</span></button>
-          <button id="btn-shift-down" class="btn-shift" type="button" title="Shift suitcase down" data-i18n-title="bp.btn_down_title"><img src="assets/icons/arrow_down.png" class="pixel-mini-icon" alt=""> <span data-i18n="bp.btn_down">Down</span></button>
-          <button id="btn-shift-right" class="btn-shift" type="button" title="Shift suitcase right" data-i18n-title="bp.btn_right_title"><img src="assets/icons/arrow_right.png" class="pixel-mini-icon" alt=""> <span data-i18n="bp.btn_right">Right</span></button>
+          <button id="btn-shift-left" class="btn-shift" type="button" title="Shift suitcase left" data-i18n-title="bp.btn_left_title"><span data-i18n="bp.btn_left">Left</span></button>
+          <button id="btn-shift-up" class="btn-shift" type="button" title="Shift suitcase up" data-i18n-title="bp.btn_up_title"><span data-i18n="bp.btn_up">Up</span></button>
+          <button id="btn-shift-down" class="btn-shift" type="button" title="Shift suitcase down" data-i18n-title="bp.btn_down_title"><span data-i18n="bp.btn_down">Down</span></button>
+          <button id="btn-shift-right" class="btn-shift" type="button" title="Shift suitcase right" data-i18n-title="bp.btn_right_title"><span data-i18n="bp.btn_right">Right</span></button>
         </div>
       </div>
 
@@ -357,9 +355,8 @@
           <div id="shop-slot-2" class="shop-item-slot" data-slot="2"></div>
         </div>
 
-        <!-- DRAG HERE TO SELL ZONE (ẢNH 2) -->
+        <!-- DRAG HERE TO SELL ZONE -->
         <div id="sell-drop-zone" class="sell-drop-zone">
-          <span class="sell-zone-icon"><img src="assets/icons/pixel_cash.png" class="pixel-mini-icon" style="width:20px;height:20px;"></span>
           <span id="sell-zone-text" class="sell-zone-text" data-i18n="bp.sell_hint">Drag gear here to SELL</span>
         </div>
 
@@ -373,7 +370,6 @@
           </button>
 
           <button id="btn-fight" class="btn btn-fight" type="button">
-            <img src="assets/icons/swords.png" class="pixel-mini-icon" alt="">
             <span class="btn-fight-title" data-i18n="bp.btn_fight">Fight</span>
           </button>
         </div>
@@ -413,10 +409,9 @@
 
       <!-- DESERT BATTLEFIELD CANVAS (ẢNH 3) -->
       <div id="battle-arena-wrapper">
-        <!-- DYNAMIC BOSS HEALTH BAR OVERLAY (HIỆN KHI BOSS XUẤT HIỆN) -->
+        <!-- DYNAMIC BOSS HEALTH BAR OVERLAY -->
         <div id="boss-raid-bar" class="boss-raid-bar hidden">
           <div class="boss-raid-header">
-            <span class="boss-raid-icon"><img src="assets/icons/crown.png" class="pixel-mini-icon"></span>
             <span class="boss-raid-title" id="boss-raid-name">COMMANDER BLACK GOLD</span>
             <span class="boss-raid-hp-num" id="boss-raid-hp-text">100%</span>
           </div>
@@ -428,12 +423,12 @@
         <canvas id="battle-canvas"></canvas>
       </div>
 
-      <!-- BATTLE FOOTER CONTROLS & MONITOR (ẢNH 3) -->
+      <!-- BATTLE FOOTER CONTROLS & MONITOR -->
       <div class="battle-footer-panel">
         <div class="battle-hp-shield-row">
-          <button id="btn-buff-list" class="btn-view-buffs" type="button" title="View Active Buffs"><img src="assets/icons/buff_icon.png" class="pixel-mini-icon" alt=""> Buffs</button>
+          <button id="btn-buff-list" class="btn-view-buffs" type="button" title="View Active Buffs">Buffs</button>
           <div class="dual-bar shield-bar flex-1">
-            <span class="bar-lbl"><img src="assets/defense/shield_lv1.png" class="pixel-mini-icon" alt="Shield"> <span id="battle-shield-text">100 / 100</span></span>
+            <span class="bar-lbl"><svg class="pixel-mini-icon" viewBox="0 0 16 16" fill="#38bdf8"><path d="M8 1L2 3.5V8c0 3.7 2.6 6.4 6 7.5 3.4-1.1 6-3.8 6-7.5V3.5L8 1z"/></svg> <span id="battle-shield-text">100 / 100</span></span>
             <div id="battle-shield-fill" class="bar-fill blue-fill" style="width: 100%;"></div>
           </div>
           <div class="dual-bar hp-bar flex-1">
@@ -450,7 +445,6 @@
         <!-- BOTTOM CONTROLS: ADJUST BACKPACK & SPEED X1/X3/X5 -->
         <div class="battle-controls-row">
           <button id="btn-adjust-backpack" class="btn btn-adjust-backpack" type="button">
-            <img src="assets/icons/backpack_icon.png" class="pixel-mini-icon" alt="">
             <span data-i18n="battle.btn_open_backpack">Backpack</span>
           </button>
 
@@ -460,11 +454,11 @@
               <button class="btn-speed active" id="btn-speed-x1" data-speed="1" type="button">x1</button>
               <button class="btn-speed locked" id="btn-speed-x3" data-speed="2" type="button">
                 <span>x3</span>
-                <span class="speed-ad-tag" id="tag-speed-x3"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon" alt=""></span>
+                <span class="speed-ad-tag" id="tag-speed-x3">AD</span>
               </button>
               <button class="btn-speed locked" id="btn-speed-x5" data-speed="3" type="button">
                 <span>x5</span>
-                <span class="speed-ad-tag" id="tag-speed-x5"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon" alt=""></span>
+                <span class="speed-ad-tag" id="tag-speed-x5">AD</span>
               </button>
             </div>
           </div>
@@ -535,34 +529,28 @@
 
         <div class="victory-actions">
           <button id="btn-victory-ad" class="btn btn-ad">
-            <span class="ad-badge"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> AD</span>
+            <span class="ad-badge">AD</span>
             <span data-i18n="modal.ad_double_reward">Watch Ad: Double Fragments (x2)!</span>
           </button>
           <button id="btn-victory-ok" class="btn btn-victory-ok">
-            <img src="assets/icons/star.png" class="pixel-mini-icon"> <span data-i18n="modal.claim_continue">Claim & Continue</span>
+            <span data-i18n="modal.claim_continue">Claim & Continue</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- ============================================== -->
-    
-    <!-- ============================================== -->
-    
-    <!-- ============================================== -->
-    <!-- MODAL: GEAR UNLOCK CELEBRATION (MỞ KHÓA TRANG BỊ MỚI) -->
-    <!-- ============================================== -->
+    <!-- MODAL: GEAR UNLOCK CELEBRATION -->
     <div id="modal-gear-unlock" class="modal-overlay hidden">
       <div class="modal-box gear-unlock-box">
         <div class="unlock-reward-glow"></div>
         <div class="unlock-header">
           <img src="assets/icons/trophy.png" class="unlock-trophy-img" alt="Trophy">
-          <h2 class="unlock-banner-title">🎉 NEW GEAR UNLOCKED!</h2>
-          <span id="unlock-stage-tag" class="unlock-sub-badge">STAGE 1 CLEAR - DESERT OUTPOST</span>
+          <h2 class="unlock-banner-title" data-i18n="modal.unlock_title">NEW GEAR UNLOCKED!</h2>
+          <span id="unlock-stage-tag" class="unlock-sub-badge">STAGE 1 - DESERT OUTPOST</span>
         </div>
 
-        <div class="unlock-subtitle-desc">
-          Congratulations Boss! You have defeated the Stage Boss and unlocked new weapons in your Arsenal:
+        <div class="unlock-subtitle-desc" data-i18n="modal.unlock_desc">
+          Defeated the Stage Boss and unlocked new weapons in your Arsenal:
         </div>
 
         <div id="unlock-gears-list" class="unlock-gears-list">
@@ -571,23 +559,19 @@
 
         <div class="unlock-actions">
           <button id="btn-equip-unlocked-gear" class="btn btn-equip-unlocked">
-            <img src="assets/icons/swords.png" class="pixel-mini-icon">
-            <span>EQUIP TO SUITCASE NOW</span>
+            <span data-i18n="modal.unlock_btn_equip">EQUIP NOW</span>
           </button>
           <button id="btn-close-gear-unlock" class="btn btn-close-unlock">
-            <img src="assets/icons/star.png" class="pixel-mini-icon">
-            <span>CONFIRM & CONTINUE</span>
+            <span data-i18n="modal.unlock_btn_confirm">CONFIRM</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- MODAL: DEFEAT & REWARDS BREAKDOWN (YÊU CẦU MỚI) -->
-    <!-- ============================================== -->
+    <!-- MODAL: DEFEAT & REWARDS BREAKDOWN -->
     <div id="modal-defeat" class="modal-overlay hidden">
       <div class="modal-box defeat-box">
         <div class="defeat-header-icon">
-          <span class="skull-icon">💀</span>
           <div class="defeat-banner-title" data-i18n="modal.defeat_title">OUTPOST FALLEN!</div>
         </div>
 
@@ -609,29 +593,24 @@
 
         <div class="defeat-actions">
           <button id="btn-defeat-ad" class="btn btn-ad">
-            <span class="ad-badge"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> AD</span>
+            <span class="ad-badge">AD</span>
             <span data-i18n="modal.ad_double_reward">Watch Ad: Double Fragments (x2)!</span>
           </button>
           <button id="btn-defeat-claim" class="btn btn-secondary">
-            <img src="assets/icons/star.png" class="pixel-mini-icon"> <span data-i18n="modal.claim_lobby">Claim & Return to Lobby</span>
+            <span data-i18n="modal.claim_lobby">Claim & Return to Lobby</span>
           </button>
         </div>
       </div>
     </div>
 
-    <!-- ============================================== -->
-    
-    <!-- ============================================== -->
     <!-- MODAL: REWARDED AD / REVIVE -->
-    <!-- ============================================== -->
     <div id="modal-revive" class="modal-overlay hidden">
       <div class="modal-box revive-box">
-        <div class="danger-icon"><img src="assets/icons/crown.png" style="width:48px;height:48px;image-rendering:pixelated;"></div>
         <h2 data-i18n="modal.revive_title">BASE DESTROYED!</h2>
         <p data-i18n="modal.revive_sub">Watch a short video to revive with 100% HP & continue your match!</p>
         <div class="revive-actions">
           <button id="btn-watch-ad" class="btn btn-ad">
-            <span class="ad-badge"><img src="assets/icons/ad_tv.png" class="pixel-mini-icon"> AD</span>
+            <span class="ad-badge">AD</span>
             <span data-i18n="modal.revive_ad_btn">Watch Ad to Revive (100% HP)</span>
           </button>
           <button id="btn-give-up" class="btn btn-secondary">
@@ -671,7 +650,6 @@
       <div class="modal-box save-code-box">
         <div class="save-code-header">
           <div class="save-code-title-group">
-            <span class="save-code-icon"><img src="assets/icons/save_code.png" class="pixel-mini-icon" alt=""></span>
             <h2 data-i18n="modal.save_title">GAME SAVE CODE</h2>
           </div>
           <button id="btn-close-save-code" class="btn-close-modal" type="button">✕</button>
@@ -686,7 +664,6 @@
           <textarea id="txt-export-save-code" class="save-code-textarea" readonly rows="2" placeholder="Generating save code..." data-i18n-placeholder="modal.save_export_placeholder"></textarea>
           <div class="save-code-btn-row">
             <button id="btn-copy-save-code" class="btn btn-save-action btn-copy" type="button">
-              <img src="assets/icons/star.png" class="pixel-mini-icon" alt="">
               <span data-i18n="modal.save_copy_btn">Copy Save Code</span>
             </button>
           </div>
@@ -700,7 +677,6 @@
           <textarea id="txt-import-save-code" class="save-code-textarea" rows="2" placeholder="Paste your DS_... code here to restore progress..." data-i18n-placeholder="modal.save_import_placeholder"></textarea>
           <div class="save-code-btn-row">
             <button id="btn-apply-save-code" class="btn btn-save-action btn-import" type="button">
-              <img src="assets/icons/package_icon.png" class="pixel-mini-icon" alt="">
               <span data-i18n="modal.save_import_btn">Import Save to Game</span>
             </button>
           </div>
@@ -711,7 +687,6 @@
     <div id="modal-battle-pause" class="modal-overlay hidden">
       <div class="modal-box pause-menu-box">
         <div class="pause-header">
-          <span class="pause-header-icon"><img src="assets/icons/pause.png" class="pixel-mini-icon"></span>
           <div class="pause-title-group">
             <h2 data-i18n="modal.pause_title">GAME PAUSED</h2>
             <span class="pause-sub" data-i18n="modal.pause_sub">Game Settings & Combat Firepower Report</span>
@@ -725,7 +700,6 @@
           <div class="pause-setting-row">
             <span class="p-setting-label" data-i18n="modal.pause_volume">Sound Volume (SFX)</span>
             <div class="p-volume-control">
-              <span id="p-vol-icon"><img src="assets/icons/sound_on.png" class="pixel-mini-icon"></span>
               <input type="range" id="slider-pause-volume" min="0" max="100" value="80" class="pause-slider">
               <span id="pause-volume-val" class="p-val-badge">80%</span>
             </div>
@@ -746,7 +720,7 @@
 
         <!-- HIDDEN ADJACENCY SYNERGIES -->
         <div class="pause-section">
-          <div class="pause-sec-title" data-i18n="modal.pause_sec_synergies">✨ HIDDEN SYNERGIES & ADJACENCY BUFFS</div>
+          <div class="pause-sec-title" data-i18n="modal.pause_sec_synergies">HIDDEN SYNERGIES & ADJACENCY BUFFS</div>
           <div id="pause-synergies-summary" class="pause-stats-list">
             <!-- Rendered dynamically -->
           </div>
@@ -763,13 +737,13 @@
         <!-- ACTION BUTTONS -->
         <div class="pause-actions-grid">
           <button id="btn-pause-save" class="btn btn-pause-save" type="button">
-            <img src="assets/icons/star.png" class="pixel-mini-icon" alt=""> <span data-i18n="modal.pause_save">Save Progress</span>
+            <span data-i18n="modal.pause_save">Save Progress</span>
           </button>
           <button id="btn-pause-lobby" class="btn btn-pause-lobby" type="button">
             <span data-i18n="modal.pause_lobby">Quit to Lobby</span>
           </button>
           <button id="btn-pause-resume" class="btn btn-pause-resume" type="button">
-            <img src="assets/icons/swords.png" class="pixel-mini-icon" alt=""> <span data-i18n="modal.pause_resume">Resume Battle</span>
+            <span data-i18n="modal.pause_resume">Resume Battle</span>
           </button>
         </div>
         
@@ -828,7 +802,6 @@
         </div>
 
         <button id="btn-claim-chest-reward" class="btn btn-claim-chest-reward">
-          <img src="assets/icons/star.png" class="pixel-mini-icon" alt="★">
           <span data-i18n="modal.chest_claim_btn">CONFIRM & CLAIM</span>
         </button>
       </div>
@@ -842,7 +815,6 @@
       <div class="modal-box tutorial-box">
         <div class="modal-header-with-close">
           <div class="tutorial-modal-title">
-            <span class="pixel-mini-icon">📖</span>
             <span id="tut-modal-heading" data-i18n="tut.title">HOW TO PLAY - TUTORIAL</span>
           </div>
           <button id="btn-close-tutorial-x" class="btn-close-modal" type="button">✕</button>
@@ -850,8 +822,8 @@
 
         <!-- Slide Carousel Container -->
         <div class="tutorial-card-content">
-          <div id="tut-slide-icon" class="tut-slide-icon">🎒</div>
-          <div id="tut-slide-title" class="tut-slide-title" data-i18n="tut.step1_title">🎒 Suitcase Management</div>
+          <div id="tut-slide-icon" class="tut-slide-icon"></div>
+          <div id="tut-slide-title" class="tut-slide-title" data-i18n="tut.step1_title">Suitcase Management</div>
           <p id="tut-slide-desc" class="tut-slide-desc" data-i18n="tut.step1_desc">Place weapons into unlocked grid cells. Use the D-pad (Left/Right/Up/Down) or drag freely to reposition. Buy Expansion Tiles to unlock more space!</p>
         </div>
 
@@ -869,7 +841,7 @@
           <div class="tut-nav-arrows">
             <button id="btn-tut-prev" class="btn btn-tut-sub hidden" type="button" data-i18n="tut.btn_prev">Prev</button>
             <button id="btn-tut-next" class="btn btn-tut-main" type="button" data-i18n="tut.btn_next">Next</button>
-            <button id="btn-tut-start" class="btn btn-tut-main hidden" type="button" data-i18n="tut.btn_start">Start Playing! 🚀</button>
+            <button id="btn-tut-start" class="btn btn-tut-main hidden" type="button" data-i18n="tut.btn_start">Start Playing!</button>
           </div>
         </div>
       </div>
@@ -883,17 +855,18 @@
       <div id="tut-guide-banner" class="tut-guide-banner">
         <div class="tut-guide-content">
           <span id="gtut-step-tag" class="tut-guide-step-tag">STEP 1</span>
-          <span id="gtut-step-text" class="tut-guide-text">👉 Tap [DEPLOY TO BATTLE] to enter backpack & outpost!</span>
+          <span id="gtut-step-text" class="tut-guide-text">Tap [START MISSION] to enter backpack & outpost!</span>
         </div>
         <div class="tut-banner-btns">
-          <button id="btn-gtut-action" class="btn btn-gtut-action hidden">Next 👉</button>
+          <button id="btn-gtut-action" class="btn btn-gtut-action hidden">Next</button>
           <button id="btn-gtut-skip" class="btn-tut-skip-banner" data-i18n="tut.btn_skip">Skip</button>
         </div>
       </div>
       <div id="tut-pointer-hand" class="tut-pointer-hand">👆</div>
     </div>
 
-  <script src="lang.js?v=20261113_v20_merge_tier_fix"></script>
-  <script src="game.js?v=20261113_v20_merge_tier_fix"></script>
+  <script src="lang.js?v=20261203_v21_unslop"></script>
+  <script src="sprites.js?v=20261203_v21_unslop"></script>
+  <script src="game.js?v=20261203_v21_unslop"></script>
 </body>
 </html>
