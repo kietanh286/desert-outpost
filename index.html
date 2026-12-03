@@ -6,7 +6,7 @@
   <title>Desert Outpost: Merge Defense</title>
   <!-- YOUTUBE PLAYABLES SDK -->
   <script src="https://www.youtube.com/game_api/v1"></script>
-  <link rel="stylesheet" href="style.css?v=20261203_v23_new_arsenal_unlock_fix">
+  <link rel="stylesheet" href="style.css?v=20261203_v24_hf_pixel_ui">
 </head>
 <body>
   <div id="game-container">
@@ -42,26 +42,26 @@
     <!-- VIEW 1: LOBBY & ARSENAL METAGAME UPGRADE (ẢNH 5 & VIDEO LOBBY) -->
     <!-- ============================================== -->
     <section id="view-lobby" class="game-view active">
-      <!-- TOP LOBBY MILESTONE BAR (BATTLE PASS CHIẾN DỊCH MÙA) -->
-      <div id="btn-open-milestone" class="lobby-milestone-bar" title="Stage & Boss Milestones">
-        <div class="milestone-trophy">
-          <img src="assets/icons/trophy.png" class="pixel-trophy-img" alt="Trophy">
-        </div>
-        <div class="milestone-progress-group">
-          <div class="milestone-label-row">
-            <span class="milestone-season-title" data-i18n="lobby.milestone_title">Stage & Boss Milestones</span>
-            <span class="milestone-badge"><span id="milestone-pts-text">450 / 2000</span> <b id="milestone-btn-badge" class="milestone-claim-pill hidden"><span data-i18n="lobby.claim_reward">Claim</span></b></span>
+      <!-- TOP LOBBY STRIP: MILESTONES + DAILY QUESTS -->
+      <div class="lobby-top-strips">
+        <div id="btn-open-milestone" class="lobby-milestone-bar" title="Stage & Boss Milestones">
+          <div class="milestone-trophy">
+            <img src="assets/icons/trophy.png" class="pixel-trophy-img" alt="Trophy">
           </div>
-          <div class="milestone-bar-bg">
-            <div id="milestone-bar-fill" class="milestone-bar-fill" style="width: 22%;"></div>
+          <div class="milestone-progress-group">
+            <div class="milestone-label-row">
+              <span class="milestone-season-title" data-i18n="lobby.milestone_title">Stage & Boss Milestones</span>
+              <span class="milestone-badge"><span id="milestone-pts-text">450 / 2000</span> <b id="milestone-btn-badge" class="milestone-claim-pill hidden"><span data-i18n="lobby.claim_reward">Claim</span></b></span>
+            </div>
+            <div class="milestone-bar-bg">
+              <div id="milestone-bar-fill" class="milestone-bar-fill" style="width: 22%;"></div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- DAILY QUESTS & 7-DAY CHECK-IN ACTION -->
-      <div class="lobby-daily-strip">
-        <button id="btn-open-daily" class="btn-daily-quests" type="button">
-          <span data-i18n="daily.btn_open">Daily Quests & Check-In</span>
+        <button id="btn-open-daily" class="btn-daily-quests" type="button" title="Daily Missions & 7-Day Check-In">
+          <img src="assets/icons/chest_gold.png" class="pixel-mini-icon" alt="">
+          <span data-i18n="daily.btn_open">Daily</span>
           <span id="daily-btn-badge" class="daily-badge-pill hidden">1</span>
         </button>
       </div>
@@ -893,11 +893,11 @@
       <div id="tut-pointer-hand" class="tut-pointer-hand">👆</div>
     </div>
 
-  <script src="lang.js?v=20261203_v23_new_arsenal_unlock_fix"></script>
-  <script src="sprites.js?v=20261203_v23_new_arsenal_unlock_fix"></script>
-  <script src="config.js?v=20261203_v23_new_arsenal_unlock_fix"></script>
-  <script src="state.js?v=20261203_v23_new_arsenal_unlock_fix"></script>
-  <script src="battle.js?v=20261203_v23_new_arsenal_unlock_fix"></script>
-  <script src="ui.js?v=20261203_v23_new_arsenal_unlock_fix"></script>
+  <script src="lang.js?v=20261203_v24_hf_pixel_ui"></script>
+  <script src="sprites.js?v=20261203_v24_hf_pixel_ui"></script>
+  <script src="config.js?v=20261203_v24_hf_pixel_ui"></script>
+  <script src="state.js?v=20261203_v24_hf_pixel_ui"></script>
+  <script src="battle.js?v=20261203_v24_hf_pixel_ui"></script>
+  <script src="ui.js?v=20261203_v24_hf_pixel_ui"></script>
 </body>
 </html>

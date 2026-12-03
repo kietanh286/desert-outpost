@@ -966,12 +966,15 @@
 
   function getGearImage(type, tier = 1) {
     const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
-    const key = `${type}_${t}`;
+    const key = `${type}`;
     if (gearImgCache.has(key)) return gearImgCache.get(key);
     if (typeof Image === 'undefined') return null;
-    const url = renderGearDataURL(type, t);
     const img = new Image();
-    img.src = url;
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = renderGearDataURL(type, t);
+    };
+    img.src = `assets/gears/${type}.png`;
     gearImgCache.set(key, img);
     return img;
   }

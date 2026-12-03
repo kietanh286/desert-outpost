@@ -19,17 +19,9 @@
 // - sellPrice: Tiền thu về khi bán ở shop
 // - rollWeight: Trọng số xác suất khi roll (cao = dễ ra hơn)
 // - color: Màu UI accent
-// HELPER: LẤY ĐÚNG ĐƯỜNG DẪN ASSET CỦA TỪNG LOẠI TRANG BỊ & TIER
+// HELPER: LẤY ĐÚNG ĐƯỜNG DẪN ASSET PIXEL TỪ HUGGING FACE DATASET (KÈM FALLBACK CANVAS)
 function getGearIconPath(type, tier = 1) {
-  const clampedTier = Math.min(10, Math.max(1, tier || 1));
-  if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.renderGearDataURL === 'function') {
-    const dataUrl = OutpostSprites.renderGearDataURL(type, clampedTier);
-    if (dataUrl) return dataUrl;
-  }
-  const folder = (type === 'landmine' || type === 'vest' || type === 'shield') ? 'defense' :
-                 (type === 'belt' || type === 'drone' || type === 'scope' || type === 'speed_loader') ? 'support' :
-                 (type === 'card' || type === 'barrier') ? 'utility' : 'weapons';
-  return `assets/${folder}/${type}_lv${clampedTier}.png`;
+  return `assets/gears/${type}.png`;
 }
 
 const ADMIN_GEAR_CONFIG = {
@@ -626,8 +618,8 @@ function getLandTileName(shape) {
 function getGearSVG(type, tier = 1, isLand = false) {
   if (isLand) {
     return `
-      <div class="pixel-gear-card-wrapper" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
-        <img src="assets/environment/desert_tile.png" alt="Mảnh Vali" class="pixel-asset-img" style="width:82%;height:82%;object-fit:cover;image-rendering:pixelated;image-rendering:-moz-crisp-edges;image-rendering:crisp-edges;-ms-interpolation-mode:nearest-neighbor;border:2px dashed #38bdf8;border-radius:4px;">
+      <div class="pixel-gear-card-wrapper">
+        <img src="assets/environment/desert_tile.png" alt="Expansion Tile" class="pixel-asset-img pixel-land-img">
       </div>
     `;
   }
@@ -636,8 +628,8 @@ function getGearSVG(type, tier = 1, isLand = false) {
   const pngPath = getGearIconPath(type, clampedTier);
 
   return `
-    <div class="pixel-gear-card-wrapper" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
-      <img src="${pngPath}" alt="${type}" class="pixel-asset-img" style="max-width:86%;max-height:86%;object-fit:contain;image-rendering:pixelated;image-rendering:-moz-crisp-edges;image-rendering:crisp-edges;-ms-interpolation-mode:nearest-neighbor;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
+    <div class="pixel-gear-card-wrapper">
+      <img src="${pngPath}" alt="${type}" class="gear-img-sprite pixel-asset-img" onerror="this.onerror=null;if(typeof OutpostSprites!=='undefined'){this.src=OutpostSprites.renderGearDataURL('${type}',${clampedTier});}">
     </div>
   `;
 }
