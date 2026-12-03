@@ -333,6 +333,106 @@ const ADMIN_GEAR_CONFIG = {
     sellPrice: 4,
     rollWeight: 9,
     color: '#eab308'
+  },
+  glaive_launcher: {
+    id: 'glaive_launcher',
+    name: 'Ricochet Glaive',
+    w: 1, h: 1,
+    category: 'weapon',
+    baseDmg: 24,
+    rate: 0.72,
+    aoe: 0,
+    bounces: 4,
+    shieldBonus: 0,
+    reflection: 0,
+    cashPerWave: 0,
+    desc: 'Hurls spinning glaive discs that bounce across 4-7 enemies.',
+    sellPrice: 4,
+    rollWeight: 10,
+    color: '#14b8a6'
+  },
+  saw_turret: {
+    id: 'saw_turret',
+    name: 'Frontline Saw',
+    w: 2, h: 1,
+    category: 'weapon',
+    baseDmg: 28,
+    rate: 0.85,
+    aoe: 65,
+    shieldBonus: 0,
+    reflection: 0,
+    cashPerWave: 0,
+    desc: 'Deploys sweeping buzzsaws at the defense line that shred & knock back enemies.',
+    sellPrice: 4,
+    rollWeight: 9,
+    color: '#f97316'
+  },
+  acid_sprayer: {
+    id: 'acid_sprayer',
+    name: 'Acid Sprayer',
+    w: 1, h: 2,
+    category: 'weapon',
+    baseDmg: 19,
+    rate: 0.92,
+    aoe: 80,
+    shieldBonus: 0,
+    reflection: 0,
+    cashPerWave: 0,
+    desc: 'Creates corrosive acid pools that dissolve enemy armor and amplify damage.',
+    sellPrice: 5,
+    rollWeight: 8,
+    color: '#84cc16'
+  },
+  sniper_amr: {
+    id: 'sniper_amr',
+    name: 'Heavy AMR Sniper',
+    w: 1, h: 3,
+    category: 'weapon',
+    baseDmg: 82,
+    rate: 1.95,
+    aoe: 0,
+    ignoreDodge: true,
+    shieldBonus: 0,
+    reflection: 0,
+    cashPerWave: 0,
+    desc: 'Prioritizes Bosses/highest-HP beasts, ignores dodge & deals bonus % max-HP damage.',
+    sellPrice: 6,
+    rollWeight: 7,
+    color: '#38bdf8'
+  },
+  radar_beacon: {
+    id: 'radar_beacon',
+    name: 'Axis Radar',
+    w: 1, h: 2,
+    category: 'support',
+    baseDmg: 0,
+    rate: 0,
+    aoe: 0,
+    shieldBonus: 0,
+    reflection: 0,
+    cashPerWave: 0,
+    isSupport: true,
+    desc: 'Buffs entire Column (vertical 1x2) or Row (rotated 2x1): +20% AoE & +1 pierce/bounce.',
+    sellPrice: 5,
+    rollWeight: 8,
+    color: '#06b6d4'
+  },
+  overload_core: {
+    id: 'overload_core',
+    name: 'Overload Core',
+    w: 1, h: 1,
+    category: 'support',
+    baseDmg: 0,
+    rate: 0,
+    aoe: 0,
+    shieldBonus: 0,
+    reflection: 0,
+    cashPerWave: 0,
+    isSupport: true,
+    desc: 'Adjacent weapons fire +40% faster; every 10th shot triggers an EMP AoE burst before brief vent.',
+    sellPrice: 5,
+    rollWeight: 7,
+    color: '#f43f5e'
   }
 };
 
@@ -557,29 +657,44 @@ const STAGE_BOSS_MAX_HP = {
 const STAGE_GEAR_UNLOCKS = {
   1: [
     { id: 'bow', name: 'Tactical Crossbow', category: 'weapon', desc: 'Fires high-tech piercing bolts with massive critical hits.' },
-    { id: 'barrier', name: 'Spike Barrier', category: 'obstacle', desc: 'Deploys road hazards that obstruct and slow down desert beasts.' }
+    { id: 'barrier', name: 'Spike Barrier', category: 'obstacle', desc: 'Deploys road hazards that obstruct and slow down desert beasts.' },
+    { id: 'glaive_launcher', name: 'Ricochet Glaive', category: 'weapon', desc: 'Hurls spinning glaive discs that bounce across multiple enemies.' }
   ],
   2: [
     { id: 'vest', name: 'Kevlar Vest', category: 'defense', desc: 'Boosts Base Shield, passive HP regeneration and reflects damage.' },
-    { id: 'shield', name: 'Riot Shield', category: 'defense', desc: 'Provides heavy aegis barrier, stopping ranged enemy firepower.' }
+    { id: 'shield', name: 'Riot Shield', category: 'defense', desc: 'Provides heavy aegis barrier, stopping ranged enemy firepower.' },
+    { id: 'card', name: 'Black Card', category: 'utility', desc: 'Generates steady bonus cash after clearing each wave.' },
+    { id: 'saw_turret', name: 'Frontline Saw', category: 'weapon', desc: 'Sweeps spinning buzzsaws along the defense line, shredding and knocking enemies back.' }
   ],
   3: [
     { id: 'laser', name: 'Heavy Mega Laser', category: 'weapon', desc: 'Fires massive laser beams sweeping through enemy hordes.' },
-    { id: 'belt', name: 'Ammo Belt', category: 'support', desc: '+12% Damage and firepower boost to all adjacent guns.' }
+    { id: 'belt', name: 'Ammo Belt', category: 'support', desc: '+12% Damage and firepower boost to all adjacent guns.' },
+    { id: 'acid_sprayer', name: 'Acid Sprayer', category: 'weapon', desc: 'Corrodes enemy armor permanently in acid pools.' },
+    { id: 'radar_beacon', name: 'Axis Radar', category: 'support', desc: 'Buffs entire column (1x2) or row (2x1): +20% AoE & +1 pierce/bounce.' }
   ],
   4: [
     { id: 'flamethrower', name: 'Flamethrower', category: 'weapon', desc: 'Spews continuous cone of flames burning area targets.' },
     { id: 'cryo_grenade', name: 'Cryo Grenade', category: 'weapon', desc: 'Freezes enemies and amplifies damage taken.' },
     { id: 'tesla', name: 'Tesla Tower', category: 'weapon', desc: 'Arcs lightning across multiple targets, inflicting stun.' },
-    { id: 'mortar', name: 'Siege Mortar', category: 'weapon', desc: 'Long-range artillery bombardment shattering monster ranks.' }
+    { id: 'mortar', name: 'Siege Mortar', category: 'weapon', desc: 'Long-range artillery bombardment shattering monster ranks.' },
+    { id: 'sniper_amr', name: 'Heavy AMR Sniper', category: 'weapon', desc: 'Targets Bosses/highest-HP beasts, ignores dodge & deals % HP damage.' }
   ],
   5: [
     { id: 'landmine', name: 'Desert Mine', category: 'defense', desc: 'Plants destructive proximity mines when stepped on.' },
     { id: 'drone', name: 'Scout Drone', category: 'support', desc: 'Autonomous combat drone patrolling and covering the outpost.' },
     { id: 'scope', name: 'Laser Scope', category: 'support', desc: 'Massively boosts range and critical strike chance.' },
-    { id: 'speed_loader', name: 'Twin Mag', category: 'support', desc: 'Accelerates reload speed and fire rate for adjacent guns.' }
+    { id: 'speed_loader', name: 'Twin Mag', category: 'support', desc: 'Accelerates reload speed and fire rate for adjacent guns.' },
+    { id: 'overload_core', name: 'Overload Core', category: 'support', desc: 'Boosts adjacent fire rate +40% and triggers EMP blasts every 10th shot.' }
   ]
 };
+
+function getGearUnlockStage(typeId) {
+  for (const st of Object.keys(STAGE_GEAR_UNLOCKS)) {
+    const list = STAGE_GEAR_UNLOCKS[st] || [];
+    if (list.some(g => g.id === typeId)) return parseInt(st, 10);
+  }
+  return 0;
+}
 
 const BOSS_LIST = [
   {
@@ -874,6 +989,57 @@ const WEAPON_PROGRESSION = {
     }
   }
 };
+
+function getWeaponProgression(typeId, langKey = 'en') {
+  if (WEAPON_PROGRESSION[typeId]) return WEAPON_PROGRESSION[typeId];
+  const cfg = ADMIN_GEAR_CONFIG[typeId] || GEAR_TYPES[typeId];
+  if (!cfg) return null;
+  const isEn = langKey === 'en';
+  if (cfg.category === 'weapon' && cfg.baseDmg > 0) {
+    return {
+      stat1Label: isEn ? 'Base Damage' : 'Sát Thương Gốc',
+      stat2Label: isEn ? 'Fire Interval' : 'Nhịp Tấn Công',
+      milestones: {
+        2: isEn ? '+25% Base Damage & faster fire rate' : '+25% Sát thương gốc & bắn nhanh hơn',
+        3: isEn ? 'Enhanced elemental/tactical effect' : 'Cường hóa hiệu ứng chiến thuật đặc biệt',
+        4: isEn ? 'Expanded AoE & critical potency' : 'Mở rộng tầm ảnh hưởng & sát thương bạo kích',
+        5: isEn ? 'Awakened Mythic Mastery' : 'Cảnh giới tối thượng bậc Thần Thoại'
+      },
+      getStats: (lvl) => {
+        const dmg = Math.round(cfg.baseDmg * (1 + (lvl - 1) * 0.25));
+        const nextDmg = Math.round(cfg.baseDmg * (1 + lvl * 0.25));
+        const spd = Math.max(0.22, (cfg.rate || 1) / (1 + (lvl - 1) * 0.08)).toFixed(2);
+        const nextSpd = Math.max(0.22, (cfg.rate || 1) / (1 + lvl * 0.08)).toFixed(2);
+        return {
+          val1: dmg,
+          diff1: nextDmg - dmg,
+          val2: `${spd}s`,
+          diff2: `-${Math.max(0, parseFloat(spd) - parseFloat(nextSpd)).toFixed(2)}s`
+        };
+      }
+    };
+  }
+  return {
+    stat1Label: isEn ? 'Effect Power' : 'Hiệu Lực Hỗ Trợ',
+    stat2Label: isEn ? 'Tier Scaling' : 'Hệ Số Cấp Độ',
+    milestones: {
+      2: isEn ? '+15% Tactical Aura potency' : '+15% Uy lực hào quang chiến thuật',
+      3: isEn ? 'Synergy amplification unlocked' : 'Mở khóa khuếch đại cộng hưởng Vali',
+      4: isEn ? 'Wide battlefield support resonance' : 'Cộng hưởng hỗ trợ toàn mặt trận',
+      5: isEn ? 'Supreme Commander Module' : 'Mô-đun Chỉ Huy Tối Cao'
+    },
+    getStats: (lvl) => {
+      const pwr = Math.round(100 * (1 + (lvl - 1) * 0.15));
+      const nextPwr = Math.round(100 * (1 + lvl * 0.15));
+      return {
+        val1: `${pwr}%`,
+        diff1: `+${nextPwr - pwr}%`,
+        val2: `Lv.${lvl}`,
+        diff2: `+1 Lv`
+      };
+    }
+  };
+}
 
 const PERK_RARITIES = {
   common: {

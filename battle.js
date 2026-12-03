@@ -21,6 +21,8 @@ class DesertBattleEngine {
     this.teslaBolts = [];
     this.placedMines = [];
     this.fireZones = [];
+    this.acidZones = [];
+    this.sawBlades = [];
     this.particles = [];
     this.damageTexts = [];
     this.dronePulseTimer = 0;
@@ -89,6 +91,8 @@ class DesertBattleEngine {
     this.teslaBolts = [];
     this.placedMines = [];
     this.fireZones = [];
+    this.acidZones = [];
+    this.sawBlades = [];
     this.particles = [];
     this.damageTexts = [];
     this.bossSpawnedThisWave = false;
@@ -338,6 +342,8 @@ class DesertBattleEngine {
     weapons.forEach(w => {
       const gInfo = GEAR_TYPES[w.type] || ADMIN_GEAR_CONFIG[w.type];
       if (!gInfo || !gInfo.rate) return;
+      if (w._overheatUntil && now < w._overheatUntil) return;
+
       const lvl = this.state.meta.weaponLevels[w.type] || 1;
       // Yêu cầu 5: Giảm 50% tốc độ bắn của người chơi (Tăng gấp đôi cooldown) để người chơi kiên nhẫn hoặc mở x3/x5
       let cooldown = Math.max(0.22, (gInfo.rate * 2.0) / (1 + (w.tier - 1) * 0.15 + (lvl - 1) * 0.08));
@@ -348,19 +354,51 @@ class DesertBattleEngine {
         cooldown /= (this.state.perkMultipliers.firearmRate || 1);
         cooldown = Math.max(0.24, cooldown);
       }
-      // Băng Đạn Nhanh (speed_loader): Giảm -25% hồi chiêu cho các vũ khí liền kề
+
+      let hasOverload = false;
       this.state.backpackItems.forEach(other => {
-        if (other.type === 'speed_loader') {
-          const isAdj = typeof areItemsAdjacent === 'function'
-            ? areItemsAdjacent(other, w)
-            : (Math.abs(other.r - w.r) <= 1 && Math.abs(other.c - w.c) <= 1);
-          if (isAdj) cooldown *= 0.75;
+        const isAdj = typeof areItemsAdjacent === 'function'
+          ? areItemsAdjacent(other, w)
+          : (Math.abs(other.r - w.r) <= 1 && Math.abs(other.c - w.c) <= 1);
+        if (isAdj && other.type === 'speed_loader') cooldown *= 0.75;
+        if (isAdj && other.type === 'overload_core') {
+          cooldown *= 0.714;
+          hasOverload = true;
         }
       });
 
       if (now - w.lastShotTime >= cooldown) {
         w.lastShotTime = now;
-        this.shootWeapon(w, nearestEnemy);
+        let chosenTarget = nearestEnemy;
+        if (w.type === 'sniper_amr') {
+          const priorityList = [...this.enemies].filter(e => e.hp > 0).sort((a, b) => {
+            const aBoss = (a.isBoss || a.type === 'boss') ? 1 : 0;
+            const bBoss = (b.isBoss || b.type === 'boss') ? 1 : 0;
+            if (bBoss !== aBoss) return bBoss - aBoss;
+            return (b.hp || 0) - (a.hp || 0);
+          });
+          if (priorityList[0]) chosenTarget = priorityList[0];
+        }
+        this.shootWeapon(w, chosenTarget);
+
+        if (hasOverload) {
+          w._overloadCount = (w._overloadCount || 0) + 1;
+          if (w._overloadCount % 10 === 0 && chosenTarget) {
+            const empDmg = (gInfo.baseDmg * 2.4) * Math.pow(1.45, (w.tier || 1) - 1);
+            this.enemies.forEach(e => {
+              if (e.hp > 0 && Math.hypot(e.x - chosenTarget.x, e.y - chosenTarget.y) <= 95) {
+                this.damageEnemy(e, empDmg, true, 'overload_core');
+                e.stunTimer = Math.max(e.stunTimer || 0, 0.7);
+              }
+            });
+            this.teslaBolts = this.teslaBolts || [];
+            this.teslaBolts.push({
+              points: [{ x: this.width / 2, y: this.height - 53 }, { x: chosenTarget.x, y: chosenTarget.y }],
+              life: 0.25, maxLife: 0.25, tier: 5, color: '#fb7185'
+            });
+            w._overheatUntil = now + 1.2;
+          }
+        }
       }
     });
   }
@@ -371,21 +409,36 @@ class DesertBattleEngine {
     if (!gInfo) return;
     const lvl = this.state.meta.weaponLevels[weapon.type] || 1;
 
-    // Adjacent support buffs: belt, drone, scope
+    // Adjacent support buffs: belt, drone, scope + Axis Radar (radar_beacon)
     let beltBuff = 1;
     let extraCritRate = 0;
     let critDmgMult = 2.5;
+    let radarAoeMult = 1;
+    let radarExtraChain = 0;
 
+    const ww = weapon.w || gInfo.w || 1;
+    const wh = weapon.h || gInfo.h || 1;
     this.state.backpackItems.forEach(other => {
       const isAdj = typeof areItemsAdjacent === 'function'
         ? areItemsAdjacent(other, weapon)
         : (Math.abs(other.r - weapon.r) <= 1 && Math.abs(other.c - weapon.c) <= 1);
       if (isAdj) {
         if (other.type === 'belt') beltBuff += 0.12;
-        if (other.type === 'drone') extraCritRate += 0.15; // Drone tăng +15% Crit Rate
-        if (other.type === 'scope' && (weapon.type === 'firearm' || weapon.type === 'bow' || weapon.type === 'gatling_vulcan' || weapon.type === 'rail_crossbow')) {
-          extraCritRate += 0.20; // Scope tăng +20% Crit Rate
-          critDmgMult += 0.50;   // Scope tăng +50% Crit Dmg
+        if (other.type === 'drone') extraCritRate += 0.15;
+        if (other.type === 'scope' && (weapon.type === 'firearm' || weapon.type === 'bow' || weapon.type === 'gatling_vulcan' || weapon.type === 'rail_crossbow' || weapon.type === 'sniper_amr')) {
+          extraCritRate += 0.20;
+          critDmgMult += 0.50;
+        }
+      }
+      if (other.type === 'radar_beacon') {
+        const rw = other.w || 1;
+        const rh = other.h || 2;
+        const aligned = (rw <= rh)
+          ? !(other.c + rw <= weapon.c || weapon.c + ww <= other.c)
+          : !(other.r + rh <= weapon.r || weapon.r + wh <= other.r);
+        if (aligned) {
+          radarAoeMult += 0.20;
+          radarExtraChain += 1;
         }
       }
     });
@@ -417,7 +470,75 @@ class DesertBattleEngine {
     const heroX = this.width / 2;
     const heroY = this.height - 35;
 
-    if (weapon.type === 'flamethrower') {
+    if (weapon.type === 'sniper_amr') {
+      // SÚNG BẮN TỈA AMR: Xuyên né tránh + cộng sát thương % máu tối đa mục tiêu
+      const bonusHpDmg = Math.min(dmg * 3.0, (target.maxHp || 100) * (0.04 + (weapon.tier || 1) * 0.012));
+      const sniperTotal = dmg + bonusHpDmg;
+      this.laserBeams.push({
+        fromX: heroX,
+        fromY: heroY - 18,
+        toX: target.x,
+        toY: target.y,
+        life: 0.22,
+        maxLife: 0.22,
+        damage: sniperTotal,
+        isCrit,
+        tier: Math.max(4, weapon.tier || 1)
+      });
+      this.damageEnemy(target, sniperTotal, isCrit, 'sniper_amr', true);
+      for (let i = 0; i < 8; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 90;
+        this.particles.push({
+          x: target.x, y: target.y,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          color: '#38bdf8', radius: 2.6, life: 0.25, maxLife: 0.25
+        });
+      }
+      sfx.playTone(900, 'sawtooth', 0.1, 0.16);
+      return;
+    } else if (weapon.type === 'acid_sprayer') {
+      // SÚNG PHÓNG ĐỘC AXIT: Tạo vũng axit ăn mòn giáp vĩnh viễn + khuếch đại sát thương
+      const acidR = Math.round((70 + (weapon.tier || 1) * 9) * radarAoeMult);
+      this.acidZones = this.acidZones || [];
+      this.acidZones.push({
+        x: target.x,
+        y: target.y,
+        radius: acidR,
+        life: 4.5,
+        maxLife: 4.5,
+        damagePerSec: dmg * 0.65,
+        tickTimer: 0,
+        tier: weapon.tier || 1,
+        sourceType: 'acid_sprayer'
+      });
+      this.damageEnemy(target, dmg * 0.85, isCrit, 'acid_sprayer');
+      sfx.playTone(260, 'triangle', 0.1, 0.12);
+      return;
+    } else if (weapon.type === 'saw_turret') {
+      // CƯA XÍCH TIỀN TUYẾN: Triển khai đĩa cưa xoay quét ngang đẩy lùi quái
+      this.sawBlades = this.sawBlades || [];
+      if (this.sawBlades.length < 4 + (weapon.tier || 1)) {
+        const sawY = Math.max(120, Math.min(this.height * 0.55, target.y));
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        this.sawBlades.push({
+          x: heroX,
+          y: sawY,
+          vx: dir * (195 + (weapon.tier || 1) * 18),
+          vy: 0,
+          radius: Math.round((22 + (weapon.tier || 1) * 2) * radarAoeMult),
+          damage: dmg * 0.72,
+          isCrit,
+          tier: weapon.tier || 1,
+          life: 3.6,
+          spin: 0,
+          hitTimers: new Map(),
+          sourceType: 'saw_turret'
+        });
+      }
+      sfx.playTone(210, 'sawtooth', 0.08, 0.1);
+      return;
+    } else if (weapon.type === 'flamethrower') {
       // SÚNG PHUN LỬA: Phun luồng lửa nón thiêu đốt quét qua kẻ địch
       const startX = heroX;
       const startY = heroY - 18;
@@ -748,7 +869,7 @@ class DesertBattleEngine {
       const vx = (dx / dist) * speed;
       const vy = (dy / dist) * speed;
 
-      const pushProj = (px, py, pvx, pvy, pDmg, pPierce = 0) => {
+      const pushProj = (px, py, pvx, pvy, pDmg, pPierce = 0, pBounces = 0) => {
         this.projectiles.push({
           type: weapon.type,
           sourceType: weapon.type,
@@ -762,24 +883,27 @@ class DesertBattleEngine {
           tier: weapon.tier || 1,
           isCrit: isCrit,
           pierceLeft: pPierce,
+          bouncesLeft: pBounces,
           hitSet: []
         });
       };
 
-      if (weapon.type === 'rail_crossbow') {
-        pushProj(startX, startY, vx, vy, dmg, 4);
+      if (weapon.type === 'glaive_launcher') {
+        pushProj(startX, startY, vx, vy, dmg, 0, 3 + (weapon.tier || 1) + radarExtraChain);
+      } else if (weapon.type === 'rail_crossbow') {
+        pushProj(startX, startY, vx, vy, dmg, 4 + radarExtraChain, 0);
       } else if (weapon.type === 'gatling_vulcan') {
         [-0.08, 0.08].forEach((ang, idx) => {
           const cosA = Math.cos(ang), sinA = Math.sin(ang);
-          pushProj(startX + (idx === 0 ? -6 : 6), startY, vx * cosA - vy * sinA, vx * sinA + vy * cosA, dmg, 0);
+          pushProj(startX + (idx === 0 ? -6 : 6), startY, vx * cosA - vy * sinA, vx * sinA + vy * cosA, dmg, radarExtraChain, 0);
         });
       } else if (weapon.type === 'phantom_katana') {
         [-0.14, 0.14].forEach((ang, idx) => {
           const cosA = Math.cos(ang), sinA = Math.sin(ang);
-          pushProj(startX + (idx === 0 ? -10 : 10), startY, vx * cosA - vy * sinA, vx * sinA + vy * cosA, dmg, 2);
+          pushProj(startX + (idx === 0 ? -10 : 10), startY, vx * cosA - vy * sinA, vx * sinA + vy * cosA, dmg, 2 + radarExtraChain, 0);
         });
       } else {
-        pushProj(startX, startY, vx, vy, dmg, 0);
+        pushProj(startX, startY, vx, vy, dmg, radarExtraChain, 0);
       }
 
       // Firearm Multishot perk
@@ -796,11 +920,11 @@ class DesertBattleEngine {
     }
   }
 
-  damageEnemy(enemy, dmg, isCrit = false, sourceType = null) {
+  damageEnemy(enemy, dmg, isCrit = false, sourceType = null, ignoreDodge = false) {
     if (!enemy || enemy.hp <= 0) return;
 
     // TỈ LỆ NÉ ĐÒN CỦA BOSS & QUÁI ĐƯỢC BUFF NÉ ĐÒN
-    const effectiveDodge = enemy.dodgeChance || (enemy.isBuffedDodge ? 0.20 : 0);
+    const effectiveDodge = ignoreDodge ? 0 : (enemy.dodgeChance || (enemy.isBuffedDodge ? 0.20 : 0));
     if (effectiveDodge > 0 && Math.random() < effectiveDodge) {
       this.damageTexts.push({
         x: enemy.x + (Math.random() * 20 - 10),
@@ -816,9 +940,12 @@ class DesertBattleEngine {
     }
 
     let finalDmg = dmg;
-    // Khuếch đại sát thương nếu kẻ địch đang bị ĐÓNG BĂNG bởi Lựu Đạn Băng (+40%)
+    // Khuếch đại sát thương nếu kẻ địch đang bị ĐÓNG BĂNG hoặc ĂN MÒN AXIT
     if (enemy.freezeTimer > 0 && enemy.freezeVulnerability) {
       finalDmg *= enemy.freezeVulnerability;
+    }
+    if (enemy.acidVuln && enemy.acidVuln > 1) {
+      finalDmg *= enemy.acidVuln;
     }
     // Giáp giảm sát thương trừ khi là đòn chí mạng (Crit)
     if (enemy.armorReduction > 0 && !isCrit) {
@@ -1528,7 +1655,30 @@ class DesertBattleEngine {
         if (Math.hypot(p.x - e.x, p.y - e.y) <= e.radius + 9) {
           if (p.hitSet) p.hitSet.push(e);
           this.damageEnemy(e, p.damage, p.isCrit, p.sourceType || p.type);
-          if ((p.pierceLeft || 0) > 0) {
+          if ((p.bouncesLeft || 0) > 0) {
+            p.bouncesLeft -= 1;
+            p.damage *= 0.90;
+            let bestNext = null;
+            let bestDist = 210;
+            for (const cand of this.enemies) {
+              if (cand.hp <= 0 || (p.hitSet && p.hitSet.includes(cand))) continue;
+              const d = Math.hypot(cand.x - p.x, cand.y - p.y);
+              if (d < bestDist) { bestDist = d; bestNext = cand; }
+            }
+            if (bestNext) {
+              const spd = Math.hypot(p.vx, p.vy) || 680;
+              const bdx = bestNext.x - p.x;
+              const bdy = bestNext.y - p.y;
+              const bd = Math.hypot(bdx, bdy) || 1;
+              p.vx = (bdx / bd) * spd;
+              p.vy = (bdy / bd) * spd;
+              break;
+            } else {
+              this.projectiles.splice(i, 1);
+              removed = true;
+              break;
+            }
+          } else if ((p.pierceLeft || 0) > 0) {
             p.pierceLeft -= 1;
             p.damage *= 0.88;
           } else {
@@ -1817,6 +1967,59 @@ class DesertBattleEngine {
       }
     }
 
+    // Update Acid Pools (Súng Phóng Độc Axit)
+    if (this.acidZones) {
+      for (let i = this.acidZones.length - 1; i >= 0; i--) {
+        const az = this.acidZones[i];
+        az.life -= dt;
+        az.tickTimer -= dt;
+        if (az.tickTimer <= 0) {
+          az.tickTimer = 0.35;
+          const tickDmg = az.damagePerSec * 0.35;
+          this.enemies.forEach(e => {
+            if (e.hp > 0 && Math.hypot(e.x - az.x, e.y - az.y) <= (az.radius + e.radius)) {
+              e.armorReduction = Math.max(0, (e.armorReduction || 0) - 0.12);
+              e.acidVuln = 1.25;
+              this.damageEnemy(e, tickDmg, false, az.sourceType || 'acid_sprayer');
+            }
+          });
+        }
+        if (az.life <= 0) this.acidZones.splice(i, 1);
+      }
+    }
+
+    // Update Saw Blades (Cưa Xích Tiền Tuyến)
+    if (this.sawBlades) {
+      for (let i = this.sawBlades.length - 1; i >= 0; i--) {
+        const sb = this.sawBlades[i];
+        sb.life -= dt;
+        sb.x += sb.vx * dt;
+        sb.spin = (sb.spin || 0) + dt * 16;
+        if (sb.x <= sb.radius + 10) {
+          sb.x = sb.radius + 10;
+          sb.vx = Math.abs(sb.vx);
+        } else if (sb.x >= this.width - sb.radius - 10) {
+          sb.x = this.width - sb.radius - 10;
+          sb.vx = -Math.abs(sb.vx);
+        }
+        const nowSaw = this.gameTime || 0;
+        for (const e of this.enemies) {
+          if (e.hp <= 0) continue;
+          if (Math.hypot(e.x - sb.x, e.y - sb.y) <= (sb.radius + e.radius)) {
+            const nextAllowed = sb.hitTimers.get(e) || 0;
+            if (nowSaw >= nextAllowed) {
+              sb.hitTimers.set(e, nowSaw + 0.25);
+              this.damageEnemy(e, sb.damage, sb.isCrit, sb.sourceType || 'saw_turret');
+              if (!e.isBoss && !e.isFinalBoss) {
+                e.y = Math.max(20, e.y - 12);
+              }
+            }
+          }
+        }
+        if (sb.life <= 0) this.sawBlades.splice(i, 1);
+      }
+    }
+
     // Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
@@ -1947,6 +2150,48 @@ class DesertBattleEngine {
       });
     }
 
+    // Ground Acid Zones
+    if (this.acidZones) {
+      this.acidZones.forEach(az => {
+        const aAlpha = Math.min(1.0, az.life / az.maxLife);
+        ctx.save();
+        ctx.globalAlpha = aAlpha;
+        const radX = az.radius;
+        const radY = az.radius * 0.62;
+        const grad = ctx.createRadialGradient(az.x, az.y, radX * 0.15, az.x, az.y, radX);
+        grad.addColorStop(0, 'rgba(190, 242, 100, 0.55)');
+        grad.addColorStop(0.65, 'rgba(132, 204, 22, 0.35)');
+        grad.addColorStop(1, 'rgba(77, 124, 15, 0.05)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(az.x, az.y, radX, radY, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(163, 230, 53, 0.6)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // Patrolling Frontline Saw Blades
+    if (this.sawBlades) {
+      this.sawBlades.forEach(sb => {
+        ctx.save();
+        ctx.translate(sb.x, sb.y);
+        ctx.rotate(sb.spin || 0);
+        const spr = this.getGearSpriteImg('saw_turret', sb.tier || 1);
+        if (spr && spr.complete && spr.naturalWidth > 0) {
+          ctx.drawImage(spr, -sb.radius, -sb.radius, sb.radius * 2, sb.radius * 2);
+        } else {
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.arc(0, 0, sb.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+    }
+
     // Animated Hero Commander & Steel Bunker
     const heroX = this.width / 2;
     const heroY = this.height - 35;
@@ -2030,6 +2275,18 @@ class DesertBattleEngine {
         ctx.lineTo(-4, -7);
         ctx.closePath();
         ctx.fill();
+      } else if (p.type === 'glaive_launcher') {
+        const spr = this.getGearSpriteImg('glaive_launcher', tier);
+        p.spinAngle = (p.spinAngle || 0) + 0.45;
+        ctx.rotate(p.spinAngle);
+        if (spr && spr.complete && spr.naturalWidth > 0) {
+          ctx.drawImage(spr, -14, -14, 28, 28);
+        } else {
+          ctx.fillStyle = '#14b8a6';
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (p.type === 'dagger') {
         const spr = this.getGearSpriteImg('dagger', tier);
         p.spinAngle = (p.spinAngle || 0) + 0.38;

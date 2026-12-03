@@ -995,7 +995,7 @@ class AppController {
     
     allGearTypes.forEach(tId => {
       const gInfo = GEAR_TYPES[tId];
-      const prog = WEAPON_PROGRESSION[tId];
+      const prog = (typeof getWeaponProgression === 'function') ? getWeaponProgression(tId, langKey) : WEAPON_PROGRESSION[tId];
       if (!gInfo || !prog) return;
 
       const pData = (WEAPON_PROGRESSION_I18N && WEAPON_PROGRESSION_I18N[langKey] && WEAPON_PROGRESSION_I18N[langKey][tId]) ? WEAPON_PROGRESSION_I18N[langKey][tId] : null;
@@ -1021,22 +1021,27 @@ class AppController {
       const card = document.createElement('div');
       card.className = `arsenal-card ${!isUnlocked ? 'is-locked' : (isEquipped ? 'is-equipped' : '')}`;
 
+      const unlockStage = (typeof getGearUnlockStage === 'function') ? getGearUnlockStage(tId) : 0;
       let loadoutBtnHtml = '';
       if (!isUnlocked) {
-        const btnTxt = typeof t === 'function' ? t('arsenal.btn_open_chest', '🔒 MỞ HÒM ĐỂ MỞ KHÓA') : '🔒 MỞ HÒM ĐỂ MỞ KHÓA';
+        const btnTxt = unlockStage > 0
+          ? (typeof t === 'function' ? t('arsenal.unlock_stage_btn', `Vượt Màn ${unlockStage}`, { stage: unlockStage }) : `Vượt Màn ${unlockStage}`)
+          : (typeof t === 'function' ? t('arsenal.btn_open_chest', 'Khóa') : 'Khóa');
         loadoutBtnHtml = `<button class="btn-toggle-loadout btn-locked" type="button" disabled>${btnTxt}</button>`;
       } else if (isEquipped) {
-        const btnTxt = typeof t === 'function' ? t('arsenal.btn_equipped_remove', '✅ ĐÃ TRANG BỊ (THÁO)') : '✅ ĐÃ TRANG BỊ (THÁO)';
+        const btnTxt = typeof t === 'function' ? t('arsenal.btn_equipped_remove', 'ĐÃ TRANG BỊ (THÁO)') : 'ĐÃ TRANG BỊ (THÁO)';
         loadoutBtnHtml = `<button class="btn-toggle-loadout btn-equipped" type="button">${btnTxt}</button>`;
       } else {
-        const btnTxt = typeof t === 'function' ? t('arsenal.btn_equip_add', '➕ ĐEM VÀO TRẬN') : '➕ ĐEM VÀO TRẬN';
+        const btnTxt = typeof t === 'function' ? t('arsenal.btn_equip_add', 'ĐEM VÀO TRẬN') : 'ĐEM VÀO TRẬN';
         loadoutBtnHtml = `<button class="btn-toggle-loadout btn-add" type="button">${btnTxt}</button>`;
       }
 
-      const notOwnedBadge = typeof t === 'function' ? t('arsenal.not_owned', '🔒 CHƯA SỞ HỮU') : '🔒 CHƯA SỞ HỮU';
+      const notOwnedBadge = typeof t === 'function' ? t('arsenal.not_owned', 'CHƯA SỞ HỮU') : 'CHƯA SỞ HỮU';
       const curLvlTag = isUnlocked 
         ? (typeof t === 'function' ? t('arsenal.cur_lvl', `Cấp Hiện Tại: Lv.${curLvl}`, { lvl: curLvl }) : `Cấp Hiện Tại: Lv.${curLvl}`)
-        : (typeof t === 'function' ? t('arsenal.locked_hint', 'Khóa (Cần mở hòm gacha)') : 'Khóa (Cần mở hòm gacha)');
+        : (unlockStage > 0
+            ? (typeof t === 'function' ? t('arsenal.locked_stage_hint', `Mở khóa khi qua Màn ${unlockStage}`, { stage: unlockStage }) : `Mở khóa khi qua Màn ${unlockStage}`)
+            : (typeof t === 'function' ? t('arsenal.locked_hint', 'Chưa mở khóa') : 'Chưa mở khóa'));
 
       const shardsText = typeof t === 'function' ? t('arsenal.shards_label', `📦 Mảnh: <b>${frags}/${reqFrags}</b>`, { cur: frags, req: reqFrags }) : `📦 Mảnh: <b>${frags}/${reqFrags}</b>`;
       const costText = typeof t === 'function' ? t('arsenal.cost_label', `Phí: <b>${reqCash}</b>`, { cost: reqCash }) : `Phí: <b>${reqCash}</b>`;
@@ -2575,7 +2580,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
     };
 
     Object.values(groups).forEach(g => {
-      const cfg = ADMIN_GEAR_CONFIG[g.type];
+      const cfg = GEAR_TYPES[g.type] || ADMIN_GEAR_CONFIG[g.type];
       const slot = document.createElement('div');
       slot.className = 'quick-rack-slot quick-rack-grouped';
       const tierStr = g.maxTier > 1 ? `<span style="color:#fbbf24;font-size:7px;font-weight:900;">★${g.maxTier}</span>` : '';
@@ -2684,10 +2689,20 @@ badges += `<span class="p-chip-dmg" style="color:#f59e0b;background:rgba(245,158
             const totalStackLabel = typeof t === 'function' ? t('stat.total_stack', 'Tổng cộng dồn') : 'Tổng cộng dồn';
 if (barrierCount > 1) badges += `<span class="p-chip-sub" style="color:#fbbf24;">${totalStackLabel}: -${totalSlow}%</span>`;
           } else if (cfg.category === 'support') {
-            // Belt: buff vũ khí kề
-            const beltBonus = Math.round((0.12 + (this.run.perkMultipliers.beltBuffBonus || 0)) * 100);
-            const adjAtkLabel = typeof t === 'function' ? t('stat.adjacent_atk', 'ATK vũ khí kề') : 'ATK vũ khí kề';
-badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,68,0.15);">+${beltBonus}% ${adjAtkLabel}</span>`;
+            if (item.type === 'radar_beacon') {
+              const axisTxt = (item.w || 1) > (item.h || 2) ? 'Row' : 'Col';
+              badges += `<span class="p-chip-dmg" style="color:#06b6d4;background:rgba(6,182,212,0.15);">+20% AoE (${axisTxt})</span>`;
+              badges += `<span class="p-chip-sub">+1 Pierce/Bounce</span>`;
+            } else if (item.type === 'overload_core') {
+              badges += `<span class="p-chip-dmg" style="color:#f43f5e;background:rgba(244,63,94,0.15);">+40% Rate</span>`;
+              badges += `<span class="p-chip-sub">10th EMP</span>`;
+            } else if (item.type === 'speed_loader') {
+              badges += `<span class="p-chip-dmg" style="color:#eab308;background:rgba(234,179,8,0.15);">-25% Cooldown</span>`;
+            } else {
+              const beltBonus = Math.round((0.12 + (this.run.perkMultipliers.beltBuffBonus || 0)) * 100);
+              const adjAtkLabel = typeof t === 'function' ? t('stat.adjacent_atk', 'ATK vũ khí kề') : 'ATK vũ khí kề';
+              badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,68,0.15);">+${beltBonus}% ${adjAtkLabel}</span>`;
+            }
           } else if (cfg.category === 'utility') {
             // Card: tự động rút tiền mỗi 1 giây
             const metaCardLvl = (this.run.meta && this.run.meta.weaponLevels['card']) || 1;
@@ -2857,20 +2872,6 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       }
     });
 
-        // YÊU CẦU 6: Mở khóa trang bị mới theo màn chơi
-    // YÊU CẦU: Không mở khóa hoặc roll ra trang bị mới giữa trận!
-    // Ghi nhận thành tích để thông báo mở khóa sau khi kết thúc trận đấu, người chơi tự trang bị tại Lobby
-    if (!this.run.pendingGearUnlocks) this.run.pendingGearUnlocks = [];
-    if (completedWave >= 10 && !this.meta.isGearUnlocked('bow') && !this.run.pendingGearUnlocks.includes('bow')) {
-      this.run.pendingGearUnlocks.push('bow', 'barrier');
-    }
-    if (completedWave >= 15 && !this.meta.isGearUnlocked('shield') && !this.run.pendingGearUnlocks.includes('shield')) {
-      this.run.pendingGearUnlocks.push('shield', 'vest');
-    }
-    if ((this.meta.bossKills || 0) >= 2 && !this.meta.isGearUnlocked('laser') && !this.run.pendingGearUnlocks.includes('laser')) {
-      this.run.pendingGearUnlocks.push('laser', 'belt');
-    }
-
     this.meta.save();
 
     const curStage = (this.meta && this.meta.selectedStage ? this.meta.selectedStage : 1);
@@ -2883,7 +2884,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         this.meta.unlockedStage = Math.max(this.meta.unlockedStage || 1, curStage + 1);
       }
 
-      // 2. Mở khóa trang bị chiến công của màn này
+      // 2. Mở khóa trang bị chiến công đúng theo Màn chơi vừa vượt qua
       const stageUnlocks = STAGE_GEAR_UNLOCKS[curStage] || [];
       const newUnlocked = [];
       stageUnlocks.forEach(g => {
@@ -2900,8 +2901,12 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       }
       this.meta.save();
 
-      // Hiển thị Pop-up Mở Khóa Trang Bị Mới
-      this.showGearUnlockModal(stageUnlocks, curStage, () => this.showVictoryModal());
+      // Chỉ bật Pop-up Mở Khóa Trang Bị Mới nếu thực sự có trang bị mới được mở khóa
+      if (newUnlocked.length > 0) {
+        this.showGearUnlockModal(newUnlocked, curStage, () => this.showVictoryModal());
+      } else {
+        this.showVictoryModal();
+      }
     } else {
       this.showView('backpack');
     }
@@ -3014,7 +3019,10 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     document.getElementById('v-cur-wave').textContent = Math.max(1, this.run.wave - 1);
 
     const waveFactor = Math.max(1, this.run.wave - 1);
-    const gearList = ['dagger', 'laser', 'firearm', 'belt', 'vest', 'shield', 'molotov', 'barrier'];
+    const unlockedLootPool = (this.meta && Array.isArray(this.meta.unlockedGears) && this.meta.unlockedGears.length > 0)
+      ? this.meta.unlockedGears.filter(id => ADMIN_GEAR_CONFIG[id])
+      : ['dagger', 'firearm', 'molotov'];
+    const gearList = [...unlockedLootPool].sort(() => Math.random() - 0.5).slice(0, 8);
     const dropped = gearList.map(id => {
       const base = 15 + Math.floor(waveFactor * 6);
       const rand = Math.floor(Math.random() * 8);
@@ -3159,7 +3167,10 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     document.getElementById('d-cur-wave').textContent = this.run.wave;
 
     const waveFactor = Math.max(1, this.run.wave);
-    const gearList = ['dagger', 'laser', 'firearm', 'belt', 'vest', 'shield', 'molotov', 'barrier'];
+    const unlockedDefeatPool = (this.meta && Array.isArray(this.meta.unlockedGears) && this.meta.unlockedGears.length > 0)
+      ? this.meta.unlockedGears.filter(id => ADMIN_GEAR_CONFIG[id])
+      : ['dagger', 'firearm', 'molotov'];
+    const gearList = [...unlockedDefeatPool].sort(() => Math.random() - 0.5).slice(0, 8);
     
     // Nếu bị boss cuối phá hủy căn cứ: Trừ 40% nguyên liệu rơi (hệ số 0.6)
     const penaltyRate = isBossBreach ? 0.6 : 1.0;
@@ -3646,25 +3657,22 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
       else if (costType === 'gem') this.meta.gems -= costVal;
 
       const shards = Math.floor(minS + Math.random() * (maxS - minS + 1));
-      const pool = Object.keys(ADMIN_GEAR_CONFIG);
-      const chosen = bonusWeapon || pool[Math.floor(Math.random() * pool.length)];
+      // STRICT UNLOCK FILTER: Rương Gacha chỉ rơi mảnh từ các trang bị ĐÃ MỞ KHÓA qua màn!
+      const unlockedPool = (this.meta.unlockedGears && this.meta.unlockedGears.length > 0)
+        ? this.meta.unlockedGears.filter(id => ADMIN_GEAR_CONFIG[id])
+        : ['dagger', 'firearm', 'molotov'];
+      const validBonus = (bonusWeapon && unlockedPool.includes(bonusWeapon)) ? bonusWeapon : null;
+      const chosen = validBonus || unlockedPool[Math.floor(Math.random() * unlockedPool.length)];
       const gName = GEAR_TYPES[chosen]?.name || chosen;
       const gIcon = getGearIconPath(chosen, 1);
 
       this.meta.materials[chosen] = (this.meta.materials[chosen] || 0) + shards;
-      const wasUnlocked = this.meta.isGearUnlocked(chosen);
-      let unlockedNew = false;
-      if (!wasUnlocked) {
-        this.meta.unlockGear(chosen);
-        unlockedNew = true;
-      }
+      const unlockedNew = false;
       this.meta.save();
 
       const isEn = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'en') === 'en';
       const shardText = typeof t === 'function' ? t('shop.shards_amount', ('+' + shards + ' Mảnh'), { count: shards }) : (isEn ? ('+' + shards + ' Shards') : ('+' + shards + ' Mảnh'));
-      const subText = unlockedNew
-        ? (typeof t === 'function' ? t('shop.unlocked_new_sub', 'Mở khóa vũ khí mới vào Vali!') : 'Unlocked new weapon to Suitcase!')
-        : (typeof t === 'function' ? t('shop.upgrade_material_sub', 'Dùng để tiến hóa cấp sao') : 'Used for star tier evolution');
+      const subText = typeof t === 'function' ? t('shop.upgrade_material_sub', 'Dùng để nâng cấp trang bị') : 'Used for gear level upgrades';
 
       const lootList = [
         {
@@ -3715,7 +3723,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     });
 
     document.getElementById('btn-buy-gold-chest')?.addEventListener('click', () => {
-      openChest('shop.gold_chest_name', 'Hòm Hoàng Kim Bố Già', 'gem', 80, 80, 160, Math.random() < 0.6 ? 'bow' : null, 'assets/icons/chest_gold.png');
+      openChest('shop.gold_chest_name', 'Hòm Hoàng Kim Bố Già', 'gem', 80, 80, 160, null, 'assets/icons/chest_gold.png');
     });
 
         // Helper cập nhật đếm ngược hồi chiêu 5 phút xem QC nhận Quà trong Shop (Yêu cầu 2: Chuẩn xác 5 phút 300s)

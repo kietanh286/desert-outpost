@@ -743,6 +743,178 @@
         break;
       }
 
+      case 'glaive_launcher': {
+        // Spinning tri-blade teal tactical glaive disc
+        ctx.save();
+        ctx.translate(32, 32);
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        for (let b = 0; b < 3; b++) {
+          ctx.save();
+          ctx.rotate((b * Math.PI * 2) / 3);
+          ctx.fillStyle = '#14b8a6';
+          ctx.beginPath();
+          ctx.moveTo(0, -4);
+          ctx.quadraticCurveTo(18, -14, 24, 0);
+          ctx.quadraticCurveTo(12, 6, 0, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.fillStyle = '#ccfbf1';
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        break;
+      }
+
+      case 'saw_turret': {
+        // Heavy circular steel sawblade turret on mount
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(14, 42, 36, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Toothed blade disc
+        ctx.save();
+        ctx.translate(32, 28);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        const teeth = 10;
+        for (let i = 0; i < teeth * 2; i++) {
+          const rad = i % 2 === 0 ? 19 : 13;
+          const ang = (i * Math.PI) / teeth;
+          if (i === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        break;
+      }
+
+      case 'acid_sprayer': {
+        // Neon-lime pressurized bio-acid canister gun
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        // Acid glass tank
+        ctx.fillStyle = '#365314';
+        ctx.beginPath();
+        ctx.roundRect(12, 16, 18, 32, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#a3e635';
+        ctx.fillRect(15, 24, 12, 20);
+        // Nozzle barrel
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.roundRect(28, 22, 24, 10, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#84cc16';
+        ctx.beginPath();
+        ctx.arc(54, 27, 4, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+
+      case 'sniper_amr': {
+        // Long anti-materiel sniper rifle with blue optic scope
+        ctx.save();
+        ctx.translate(32, 34);
+        ctx.rotate(-Math.PI / 2);
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        // Long barrel
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-10, -3, 38, 6);
+        ctx.strokeRect(-10, -3, 38, 6);
+        // Muzzle brake
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(24, -5, 6, 10);
+        ctx.strokeRect(24, -5, 6, 10);
+        // Stock & grip
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(-28, -4, 20, 9, 2);
+        ctx.fill();
+        ctx.stroke();
+        // Optic scope
+        ctx.fillStyle = '#0ea5e9';
+        ctx.beginPath();
+        ctx.roundRect(-8, -11, 20, 6, 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+        break;
+      }
+
+      case 'radar_beacon': {
+        // Directional tactical axis beacon with vertical signal wave
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(22, 34, 20, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Vertical mast & cyan wave rings
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(30, 14, 4, 22);
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(32, 16, 10, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(32, 16, 16, Math.PI * 1.2, Math.PI * 1.8);
+        ctx.stroke();
+        ctx.fillStyle = '#67e8f9';
+        ctx.beginPath();
+        ctx.arc(32, 16, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        break;
+      }
+
+      case 'overload_core': {
+        // High-voltage crimson-gold overload reactor core
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = '#27121b';
+        ctx.beginPath();
+        ctx.roundRect(12, 12, 40, 40, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(32, 32, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        // Lightning core
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(34, 20);
+        ctx.lineTo(25, 33);
+        ctx.lineTo(32, 33);
+        ctx.lineTo(29, 44);
+        ctx.lineTo(39, 31);
+        ctx.lineTo(32, 31);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
       case 'card':
       default: {
         ctx.strokeStyle = outline;

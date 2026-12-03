@@ -366,12 +366,13 @@ class MetagameState {
     }
   }
 
-  // DANH MỤC THỨ TỰ 18 VŨ KHÍ ĐỂ NÉN CHỈ MỤC SIÊU GỌN
+  // DANH MỤC THỨ TỰ TOÀN BỘ VŨ KHÍ ĐỂ NÉN CHỈ MỤC SIÊU GỌN
   static get GEAR_KEYS() {
     return [
       'dagger', 'firearm', 'molotov', 'bow', 'barrier', 'vest', 'shield', 'laser',
       'belt', 'card', 'flamethrower', 'cryo_grenade', 'landmine', 'drone', 'scope',
-      'tesla', 'mortar', 'speed_loader'
+      'tesla', 'mortar', 'speed_loader',
+      'glaive_launcher', 'saw_turret', 'acid_sprayer', 'sniper_amr', 'radar_beacon', 'overload_core'
     ];
   }
 
@@ -547,7 +548,7 @@ class MetagameState {
   toggleLoadoutGear(typeId) {
     const gName = GEAR_TYPES[typeId]?.name || typeId;
     if (!this.isGearUnlocked(typeId)) {
-      const msg = typeof t === 'function' ? t('toast.not_unlocked', 'Trang bị này chưa mở khóa! Hãy mở hòm gacha để sở hữu.') : 'Trang bị này chưa mở khóa! Hãy mở hòm gacha để sở hữu.';
+      const msg = typeof t === 'function' ? t('toast.not_unlocked', 'Gear locked! Clear the required Campaign Stage to unlock.') : 'Gear locked! Clear the required Campaign Stage to unlock.';
       return { success: false, msg };
     }
     
