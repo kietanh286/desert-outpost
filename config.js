@@ -19,9 +19,68 @@
 // - sellPrice: Tiền thu về khi bán ở shop
 // - rollWeight: Trọng số xác suất khi roll (cao = dễ ra hơn)
 // - color: Màu UI accent
-// HELPER: LẤY ĐÚNG ĐƯỜNG DẪN ASSET PIXEL TỪ HUGGING FACE DATASET (KÈM FALLBACK CANVAS)
+// HELPER: LẤY ĐÚNG ĐƯỜNG DẪN ASSET PIXEL + TIẾN HÓA THEO CẤP (Lv.1 -> Lv.10)
 function getGearIconPath(type, tier = 1) {
+  const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
+  if (t >= 2 && typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.renderGearDataURL === 'function') {
+    const evolved = OutpostSprites.renderGearDataURL(type, t);
+    if (evolved) return evolved;
+  }
   return `assets/gears/${type}.png`;
+}
+
+/**
+ * Returns the evolved display title for a gear item based on its merge tier (Lv.1..Lv.10).
+ * For Lv.7+ Bow, evolves into "Nỏ Rồng" / "Dragon Crossbow" (fires Dragon Arrows!).
+ */
+function getGearEvolutionTitle(type, tier = 1, lang) {
+  const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
+  const activeLang = lang || (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : (typeof currentLang !== 'undefined' ? currentLang : 'vi'));
+  const isEn = activeLang === 'en';
+  const baseName = (typeof getGearName === 'function')
+    ? getGearName(type)
+    : ((GEAR_TYPES[type] && GEAR_TYPES[type].name) || type);
+
+  if (t <= 1) return baseName;
+
+  if (type === 'bow') {
+    if (t >= 10) return isEn ? 'Dragon-King Arbalest' : 'Thần Nỏ Long Vương';
+    if (t >= 9) return isEn ? 'Celestial Dragon Bow' : 'Thiên Long Nỏ';
+    if (t >= 8) return isEn ? 'Void Dragon Crossbow' : 'Hắc Long Nỏ';
+    if (t >= 7) return isEn ? 'Dragon Crossbow' : 'Nỏ Rồng';
+    if (t >= 4) return isEn ? 'Blaze Crossbow' : 'Nỏ Lửa Tinh Anh';
+  }
+  if (t >= 7) {
+    const dragonSpecials = {
+      dagger:        { vi: 'Vuốt Hỏa Long', en: 'Dragonfang Claws' },
+      firearm:       { vi: 'Hỏa Pháo Long Vương', en: 'Dragonfire Blaster' },
+      gatling_vulcan:{ vi: 'Liên Thanh Hỏa Long', en: 'Wyrmfire Vulcan' },
+      laser:         { vi: 'Tia Hủy Diệt Long Thần', en: 'Wyrmbeam Mega Laser' },
+      sniper_amr:    { vi: 'Xạ Kích Thần Long', en: 'Dragonpiercer AMR' },
+      molotov:       { vi: 'Bom Hơi Thở Rồng', en: 'Dragonbreath Flask' },
+      tesla:         { vi: 'Tháp Lôi Long', en: 'Stormdragon Coil' },
+      mortar:        { vi: 'Cối Hỏa Long', en: 'Wyrmshell Mortar' },
+    };
+    if (dragonSpecials[type]) {
+      const sp = dragonSpecials[type][isEn ? 'en' : 'vi'];
+      if (t >= 10) return (isEn ? 'Apex ' : 'Tối Thượng ') + sp;
+      return sp;
+    }
+  }
+
+  const prefixes = {
+    2:  { vi: 'Gia Cố ', en: 'Reinforced ' },
+    3:  { vi: 'Chiến Thuật ', en: 'Tactical ' },
+    4:  { vi: 'Tiên Phong ', en: 'Vanguard ' },
+    5:  { vi: 'Siêu Cấp ', en: 'Overclock ' },
+    6:  { vi: 'Hỏa Ngục ', en: 'Hellfire ' },
+    7:  { vi: 'Long Hồn ', en: 'Dragon-Forged ' },
+    8:  { vi: 'Hư Không ', en: 'Void ' },
+    9:  { vi: 'Thiên Giới ', en: 'Celestial ' },
+    10: { vi: 'Thần Long ', en: 'Mythic ' },
+  };
+  const p = prefixes[t];
+  return (p ? p[isEn ? 'en' : 'vi'] : '') + baseName;
 }
 
 const ADMIN_GEAR_CONFIG = {
@@ -626,10 +685,11 @@ function getGearSVG(type, tier = 1, isLand = false) {
 
   const clampedTier = Math.min(10, Math.max(1, tier || 1));
   const pngPath = getGearIconPath(type, clampedTier);
+  const evoClass = clampedTier >= 7 ? 'evo-dragon' : clampedTier >= 4 ? 'evo-rare' : clampedTier >= 2 ? 'evo-uncommon' : '';
 
   return `
-    <div class="pixel-gear-card-wrapper">
-      <img src="${pngPath}" alt="${type}" class="gear-img-sprite pixel-asset-img" onerror="this.onerror=null;if(typeof OutpostSprites!=='undefined'){this.src=OutpostSprites.renderGearDataURL('${type}',${clampedTier});}">
+    <div class="pixel-gear-card-wrapper ${evoClass}" data-evo-tier="${clampedTier}">
+      <img src="${pngPath}" alt="${type} Lv.${clampedTier}" class="gear-img-sprite pixel-asset-img" onerror="this.onerror=null;if(typeof OutpostSprites!=='undefined'){this.src=OutpostSprites.renderGearDataURL('${type}',${clampedTier});}">
     </div>
   `;
 }

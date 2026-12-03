@@ -24,6 +24,7 @@ class DesertBattleEngine {
     this.acidZones = [];
     this.sawBlades = [];
     this.particles = [];
+    this.vfxEffects = [];
     this.damageTexts = [];
     this.dronePulseTimer = 0;
 
@@ -42,6 +43,32 @@ class DesertBattleEngine {
   loadSprites() {
     this.sprites = {};
     this.heroRecoil = 0;
+  }
+
+  /**
+   * Queues a short PixelFX burst/impact/melee effect on the battle canvas.
+   * Respects a tight 65-instance cap so x3/x5 battle speeds stay 60 FPS smooth.
+   */
+  spawnVfx(fxId, x, y, opts = {}) {
+    if (typeof PixelFX === 'undefined' || !PixelFX.effects || !PixelFX.effects[fxId]) return;
+    this.vfxEffects = this.vfxEffects || [];
+    if (this.vfxEffects.length >= 65) {
+      this.vfxEffects.shift();
+    }
+    const meta = PixelFX.effects[fxId].meta || {};
+    this.vfxEffects.push({
+      fxId,
+      cacheKey: opts.cacheKey || 'def',
+      x,
+      y,
+      elapsed: 0,
+      duration: opts.duration || meta.duration || 0.45,
+      scale: opts.scale || 1,
+      angle: opts.angle || 0,
+      alpha: opts.alpha != null ? opts.alpha : 1,
+      fxOpts: opts.fxOpts || {},
+      numFrames: opts.numFrames || 8,
+    });
   }
 
   getGearSpriteImg(type, tier = 1) {
@@ -94,6 +121,7 @@ class DesertBattleEngine {
     this.acidZones = [];
     this.sawBlades = [];
     this.particles = [];
+    this.vfxEffects = [];
     this.damageTexts = [];
     this.bossSpawnedThisWave = false;
     this.waveCleared = false;
@@ -486,6 +514,11 @@ class DesertBattleEngine {
         tier: Math.max(4, weapon.tier || 1)
       });
       this.damageEnemy(target, sniperTotal, isCrit, 'sniper_amr', true);
+      this.spawnVfx((weapon.tier || 1) >= 6 ? 'explosions/plasma-explosion' : 'impacts/crit-hit', target.x, target.y, {
+        cacheKey: `sniper_${weapon.tier || 1}`,
+        scale: (weapon.tier || 1) >= 7 ? 0.55 : 0.42,
+        duration: 0.35
+      });
       for (let i = 0; i < 8; i++) {
         const ang = Math.random() * Math.PI * 2;
         const spd = 60 + Math.random() * 90;
@@ -513,6 +546,11 @@ class DesertBattleEngine {
         sourceType: 'acid_sprayer'
       });
       this.damageEnemy(target, dmg * 0.85, isCrit, 'acid_sprayer');
+      this.spawnVfx('nature/acid-splash', target.x, target.y, {
+        cacheKey: `acid_${Math.min(10, weapon.tier || 1)}`,
+        scale: 0.52,
+        duration: 0.4
+      });
       sfx.playTone(260, 'triangle', 0.1, 0.12);
       return;
     } else if (weapon.type === 'saw_turret') {
@@ -806,6 +844,11 @@ class DesertBattleEngine {
       });
 
       this.damageEnemy(target, dmg, isCrit, 'laser');
+      this.spawnVfx((weapon.tier || 1) >= 5 ? 'explosions/plasma-explosion' : 'impacts/hit-spark', target.x, target.y, {
+        cacheKey: `laser_${Math.min(10, weapon.tier || 1)}`,
+        scale: (weapon.tier || 1) >= 5 ? 0.36 : 0.45,
+        duration: 0.28
+      });
 
       // Energy sparks on target
       for (let i = 0; i < 7; i++) {
@@ -869,6 +912,8 @@ class DesertBattleEngine {
       const vx = (dx / dist) * speed;
       const vy = (dy / dist) * speed;
 
+      const wTier = weapon.tier || 1;
+      const isDragonBow = weapon.type === 'bow' && wTier >= 7;
       const pushProj = (px, py, pvx, pvy, pDmg, pPierce = 0, pBounces = 0) => {
         this.projectiles.push({
           type: weapon.type,
@@ -880,7 +925,10 @@ class DesertBattleEngine {
           damage: pDmg,
           color: gInfo.color,
           target: target,
-          tier: weapon.tier || 1,
+          tier: wTier,
+          isDragonArrow: isDragonBow,
+          dragonAoe: isDragonBow ? (58 + (wTier - 7) * 14) : 0,
+          age: 0,
           isCrit: isCrit,
           pierceLeft: pPierce,
           bouncesLeft: pBounces,
@@ -889,9 +937,20 @@ class DesertBattleEngine {
       };
 
       if (weapon.type === 'glaive_launcher') {
-        pushProj(startX, startY, vx, vy, dmg, 0, 3 + (weapon.tier || 1) + radarExtraChain);
+        pushProj(startX, startY, vx, vy, dmg, 0, 3 + wTier + radarExtraChain);
       } else if (weapon.type === 'rail_crossbow') {
         pushProj(startX, startY, vx, vy, dmg, 4 + radarExtraChain, 0);
+      } else if (weapon.type === 'bow') {
+        // Nỏ Tiến Hóa: Lv.4-6 +1 xuyên thấu; Lv.7-10 Nỏ Rồng bắn Mũi Tên Rồng nổ Hỏa Long (+2 xuyên ở Lv.10 & bắn 2 mũi)
+        const bowPierce = (isDragonBow ? 1 : (wTier >= 4 ? 1 : 0)) + radarExtraChain;
+        if (wTier >= 10) {
+          [-0.08, 0.08].forEach((ang, idx) => {
+            const cosA = Math.cos(ang), sinA = Math.sin(ang);
+            pushProj(startX + (idx === 0 ? -7 : 7), startY, vx * cosA - vy * sinA, vx * sinA + vy * cosA, dmg * 0.72, bowPierce + 1, 0);
+          });
+        } else {
+          pushProj(startX, startY, vx, vy, dmg, bowPierce, 0);
+        }
       } else if (weapon.type === 'gatling_vulcan') {
         [-0.08, 0.08].forEach((ang, idx) => {
           const cosA = Math.cos(ang), sinA = Math.sin(ang);
@@ -1649,6 +1708,7 @@ class DesertBattleEngine {
     // Update Projectiles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      p.age = (p.age || 0) + dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
@@ -1656,9 +1716,40 @@ class DesertBattleEngine {
       for (let j = 0; j < this.enemies.length; j++) {
         const e = this.enemies[j];
         if (p.hitSet && p.hitSet.includes(e)) continue;
-        if (Math.hypot(p.x - e.x, p.y - e.y) <= e.radius + 9) {
+        if (Math.hypot(p.x - e.x, p.y - e.y) <= e.radius + (p.isDragonArrow ? 13 : 9)) {
           if (p.hitSet) p.hitSet.push(e);
           this.damageEnemy(e, p.damage, p.isCrit, p.sourceType || p.type);
+
+          // Special tier-evolved combat effects powered by PixelFX
+          if (p.isDragonArrow) {
+            const aoer = p.dragonAoe || 62;
+            for (const other of this.enemies) {
+              if (other !== e && other.hp > 0 && Math.hypot(other.x - e.x, other.y - e.y) <= aoer + other.radius) {
+                this.damageEnemy(other, p.damage * 0.48, false, 'bow');
+                other.burnTimer = Math.max(other.burnTimer || 0, 1.4);
+                other.burnDmg = Math.max(other.burnDmg || 0, p.damage * 0.16);
+              }
+            }
+            this.spawnVfx('fire/fire-ring', e.x, e.y, {
+              cacheKey: `dragon_bow_${p.tier || 7}`,
+              scale: 0.42 + ((p.tier || 7) - 7) * 0.05,
+              duration: 0.42
+            });
+            this.spawnVfx('impacts/crit-hit', e.x, e.y, { cacheKey: 'dragon_crit', scale: 0.36, duration: 0.25 });
+          } else if (p.isCrit) {
+            this.spawnVfx('impacts/crit-hit', e.x, e.y, { cacheKey: `crit_${p.tier || 1}`, scale: 0.34, duration: 0.24 });
+          } else if ((p.type === 'dagger' || p.type === 'phantom_katana') && (p.tier || 1) >= 7) {
+            this.spawnVfx((p.tier || 1) >= 9 ? 'melee/spin-slash' : 'melee/claw-swipe', e.x, e.y, {
+              cacheKey: `melee_${p.tier || 7}`,
+              scale: 0.46,
+              duration: 0.28,
+              angle: Math.atan2(p.vy, p.vx)
+            });
+          } else if (p.type === 'firearm' || p.type === 'gatling_vulcan') {
+            this.spawnVfx('impacts/bullet-impact', e.x, e.y, { cacheKey: 'bullet', scale: 0.35, duration: 0.2 });
+          } else if (p.type === 'bow' && (p.tier || 1) >= 4) {
+            this.spawnVfx('impacts/hit-spark', e.x, e.y, { cacheKey: 'bow_spark', scale: 0.38, duration: 0.22 });
+          }
           if ((p.bouncesLeft || 0) > 0) {
             p.bouncesLeft -= 1;
             p.damage *= 0.90;
@@ -1745,6 +1836,11 @@ class DesertBattleEngine {
           });
           this.screenShake = 8;
           sfx.explosion();
+          this.spawnVfx((mine.tier || 1) >= 7 ? 'explosions/big-explosion' : 'explosions/small-explosion', mine.x, mine.y, {
+            cacheKey: `mine_${mine.tier || 1}`,
+            scale: 0.34,
+            duration: 0.42
+          });
           for (let p = 0; p < 16; p++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 40 + Math.random() * 80;
@@ -1783,6 +1879,11 @@ class DesertBattleEngine {
             }
           });
           sfx.playTone(720, 'sine', 0.1, 0.15);
+          this.spawnVfx((c.tier || 1) >= 5 ? 'ice/ice-shatter' : 'ice/frost-nova', c.targetX, c.targetY, {
+            cacheKey: `cryo_${c.tier || 1}`,
+            scale: 0.45 + Math.min(0.25, (c.tier || 1) * 0.03),
+            duration: 0.55
+          });
           for (let p = 0; p < 18; p++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 30 + Math.random() * 90;
@@ -1839,6 +1940,11 @@ class DesertBattleEngine {
           }
           this.screenShake = 12;
           sfx.explosion();
+          this.spawnVfx((ms.tier || 1) >= 5 ? 'explosions/big-explosion' : 'explosions/small-explosion', ms.targetX, ms.targetY, {
+            cacheKey: `mortar_${ms.tier || 1}`,
+            scale: 0.42 + Math.min(0.3, (ms.tier || 1) * 0.03),
+            duration: 0.52
+          });
           for (let p = 0; p < 24; p++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = 40 + Math.random() * 120;
@@ -1893,6 +1999,11 @@ class DesertBattleEngine {
 
       if (progress >= 1.0) {
         sfx.explosion();
+        this.spawnVfx((m.tier || 1) >= 5 ? 'fire/fire-ring' : 'explosions/small-explosion', m.targetX, m.targetY, {
+          cacheKey: `molotov_${m.tier || 1}`,
+          scale: Math.max(0.38, Math.min(0.95, (m.aoeRadius || 60) / 110)),
+          duration: 0.5
+        });
         // Sát thương nổ lan AoE: Bán kính nổ lớn dần theo Tier và Lv
         this.enemies.forEach(e => {
           const d = Math.hypot(e.x - m.targetX, e.y - m.targetY);
@@ -2031,6 +2142,15 @@ class DesertBattleEngine {
       pt.y += pt.vy * dt;
       pt.life -= dt;
       if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+
+    // Active PixelFX VFX
+    if (this.vfxEffects) {
+      for (let i = this.vfxEffects.length - 1; i >= 0; i--) {
+        const v = this.vfxEffects[i];
+        v.elapsed += dt;
+        if (v.elapsed >= v.duration) this.vfxEffects.splice(i, 1);
+      }
     }
 
     // Damage texts
@@ -2263,33 +2383,60 @@ class DesertBattleEngine {
       const tier = p.tier || 1;
       const pal = typeof OutpostSprites !== 'undefined' ? OutpostSprites.getTierPalette(tier) : { primary: '#fbbf24', accent: '#ffffff', glow: '#f59e0b' };
 
+      const hasPixelFx = typeof PixelFX !== 'undefined' && typeof PixelFX.drawEffectFrame === 'function';
+      const aimAngle = Math.atan2(p.vy, p.vx);
+      const loopProg = ((p.age || 0) * 2.2) % 1;
+
       if (p.type === 'bow') {
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
-        ctx.rotate(angle);
-        ctx.strokeStyle = pal.accent;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 10);
-        ctx.lineTo(0, -10);
-        ctx.stroke();
-        ctx.fillStyle = pal.primary;
-        ctx.beginPath();
-        ctx.moveTo(0, -14);
-        ctx.lineTo(4, -7);
-        ctx.lineTo(-4, -7);
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.type === 'glaive_launcher') {
-        const spr = this.getGearSpriteImg('glaive_launcher', tier);
-        p.spinAngle = (p.spinAngle || 0) + 0.45;
-        ctx.rotate(p.spinAngle);
-        if (spr && spr.complete && spr.naturalWidth > 0) {
-          ctx.drawImage(spr, -14, -14, 28, 28);
+        const isDragon = !!(p.isDragonArrow || tier >= 7);
+        if (hasPixelFx && PixelFX.drawEffectFrame(
+          ctx,
+          isDragon ? 'projectiles/dragon-arrow' : 'projectiles/arrow',
+          `bow_t${tier}`,
+          loopProg,
+          0, 0,
+          {
+            angle: aimAngle,
+            scale: isDragon ? (0.58 + Math.min(0.18, (tier - 7) * 0.05)) : (0.48 + Math.min(0.1, tier * 0.02)),
+            fxOpts: (!isDragon && tier >= 4) ? { palette: ['#92400e', '#f59e0b', '#fef08a', '#ffffff'], wind: '#fbbf24' } : {}
+          }
+        )) {
+          // Drawn via PixelFX
         } else {
-          ctx.fillStyle = '#14b8a6';
+          const angle = aimAngle + Math.PI / 2;
+          ctx.rotate(angle);
+          ctx.strokeStyle = isDragon ? '#facc15' : pal.accent;
+          ctx.lineWidth = isDragon ? 3.2 : 2.5;
           ctx.beginPath();
-          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.moveTo(0, 10);
+          ctx.lineTo(0, -10);
+          ctx.stroke();
+          ctx.fillStyle = isDragon ? '#ef4444' : pal.primary;
+          ctx.beginPath();
+          ctx.moveTo(0, -14);
+          ctx.lineTo(4, -7);
+          ctx.lineTo(-4, -7);
+          ctx.closePath();
           ctx.fill();
+        }
+      } else if (p.type === 'glaive_launcher') {
+        if (tier >= 4 && hasPixelFx && PixelFX.drawEffectFrame(
+          ctx, 'projectiles/energy-disc', `glaive_t${tier}`, loopProg, 0, 0,
+          { angle: aimAngle, scale: 0.44 + Math.min(0.16, (tier - 4) * 0.025) }
+        )) {
+          // Drawn via PixelFX
+        } else {
+          const spr = this.getGearSpriteImg('glaive_launcher', tier);
+          p.spinAngle = (p.spinAngle || 0) + 0.45;
+          ctx.rotate(p.spinAngle);
+          if (spr && spr.complete && spr.naturalWidth > 0) {
+            ctx.drawImage(spr, -14, -14, 28, 28);
+          } else {
+            ctx.fillStyle = '#14b8a6';
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       } else if (p.type === 'dagger') {
         const spr = this.getGearSpriteImg('dagger', tier);
@@ -2302,23 +2449,30 @@ class DesertBattleEngine {
           ctx.fillRect(-3, -10, 6, 20);
         }
       } else if (p.type === 'rail_crossbow') {
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
-        ctx.rotate(angle);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(0, 18);
-        ctx.lineTo(0, -14);
-        ctx.stroke();
-        ctx.fillStyle = '#e0f2fe';
-        ctx.beginPath();
-        ctx.moveTo(0, -18);
-        ctx.lineTo(5, -8);
-        ctx.lineTo(-5, -8);
-        ctx.closePath();
-        ctx.fill();
+        if (hasPixelFx && PixelFX.drawEffectFrame(
+          ctx, 'projectiles/laser-bolt', `rail_t${tier}`, loopProg, 0, 0,
+          { angle: aimAngle, scale: 0.46 + Math.min(0.14, tier * 0.02) }
+        )) {
+          // Drawn via PixelFX
+        } else {
+          const angle = aimAngle + Math.PI / 2;
+          ctx.rotate(angle);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(0, 18);
+          ctx.lineTo(0, -14);
+          ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.beginPath();
+          ctx.moveTo(0, -18);
+          ctx.lineTo(5, -8);
+          ctx.lineTo(-5, -8);
+          ctx.closePath();
+          ctx.fill();
+        }
       } else if (p.type === 'phantom_katana') {
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
+        const angle = aimAngle + Math.PI / 2;
         ctx.rotate(angle);
         ctx.strokeStyle = '#a855f7';
         ctx.lineWidth = 4;
@@ -2331,18 +2485,26 @@ class DesertBattleEngine {
         ctx.arc(0, 2, 11, Math.PI * 1.2, Math.PI * 1.8);
         ctx.stroke();
       } else if (p.type === 'firearm' || p.type === 'gatling_vulcan') {
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
-        ctx.rotate(angle);
-        ctx.strokeStyle = p.type === 'gatling_vulcan' ? '#fbbf24' : pal.glow;
-        ctx.lineWidth = (p.type === 'gatling_vulcan' ? 3 : 2) + Math.min(2, tier * 0.2);
-        ctx.beginPath();
-        ctx.moveTo(0, 2);
-        ctx.lineTo(0, 16);
-        ctx.stroke();
-        ctx.fillStyle = pal.accent;
-        ctx.beginPath();
-        ctx.ellipse(0, -3, 2.8, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
+        const fxProj = (p.type === 'gatling_vulcan' && tier >= 7) ? 'projectiles/plasma-shot' : 'projectiles/bullet-tracer';
+        if (tier >= 3 && hasPixelFx && PixelFX.drawEffectFrame(
+          ctx, fxProj, `${p.type}_t${tier}`, loopProg, 0, 0,
+          { angle: aimAngle, scale: (p.type === 'gatling_vulcan' && tier >= 7) ? 0.36 : 0.32 }
+        )) {
+          // Drawn via PixelFX
+        } else {
+          const angle = aimAngle + Math.PI / 2;
+          ctx.rotate(angle);
+          ctx.strokeStyle = p.type === 'gatling_vulcan' ? '#fbbf24' : pal.glow;
+          ctx.lineWidth = (p.type === 'gatling_vulcan' ? 3 : 2) + Math.min(2, tier * 0.2);
+          ctx.beginPath();
+          ctx.moveTo(0, 2);
+          ctx.lineTo(0, 16);
+          ctx.stroke();
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.ellipse(0, -3, 2.8, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
         ctx.fillStyle = pal.primary;
         ctx.fillRect(-4, -4, 8, 8);
@@ -2496,6 +2658,20 @@ class DesertBattleEngine {
       ctx.arc(pt.x, pt.y, pt.radius || 2, 0, Math.PI * 2);
       ctx.fill();
     });
+
+    // Render Active PixelFX Bursts / Dragon Breath / Slash / Frost Nova
+    if (this.vfxEffects && typeof PixelFX !== 'undefined' && typeof PixelFX.drawEffectFrame === 'function') {
+      this.vfxEffects.forEach(v => {
+        const prog = Math.max(0, Math.min(0.999, v.elapsed / (v.duration || 0.4)));
+        PixelFX.drawEffectFrame(ctx, v.fxId, v.cacheKey, prog, v.x, v.y, {
+          scale: v.scale,
+          angle: v.angle,
+          alpha: v.alpha,
+          fxOpts: v.fxOpts,
+          numFrames: v.numFrames
+        });
+      });
+    }
 
     this.renderDamageTexts(ctx);
   }

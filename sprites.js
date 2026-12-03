@@ -24,6 +24,149 @@
 
   const gearUrlCache = new Map();
   const gearImgCache = new Map();
+  const baseGearImgMap = new Map();
+  let _preloadTimer = null;
+
+  function pxBlock(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  /**
+   * Draws progressive crisp-pixel visual evolution embellishments for Lv.2..Lv.10
+   * onto a 64x64 gear canvas so every merge visibly evolves the equipment!
+   */
+  function drawTierEvolutionOverlay(ctx, type, tier) {
+    const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
+    if (t <= 1) return;
+    const pal = getTierPalette(t);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    // 1. Pixel-framed corner brackets / evolution border accents scaling by tier
+    const cornerLen = Math.min(14, 4 + t);
+    const cMain = pal.primary;
+    const cHi = pal.accent;
+    const cDark = pal.dark;
+
+    // Corner evolution brackets (top-left, top-right, bottom-left, bottom-right)
+    pxBlock(ctx, 2, 2, cornerLen, 2, cMain);
+    pxBlock(ctx, 2, 2, 2, cornerLen, cMain);
+    pxBlock(ctx, 62 - cornerLen, 2, cornerLen, 2, cMain);
+    pxBlock(ctx, 60, 2, 2, cornerLen, cMain);
+    pxBlock(ctx, 2, 60, cornerLen, 2, cMain);
+    pxBlock(ctx, 2, 62 - cornerLen, 2, cornerLen, cMain);
+    pxBlock(ctx, 62 - cornerLen, 60, cornerLen, 2, cMain);
+    pxBlock(ctx, 60, 62 - cornerLen, 2, cornerLen, cMain);
+
+    // Corner rivet sparks at Lv.2+
+    pxBlock(ctx, 3, 3, 2, 2, cHi);
+    pxBlock(ctx, 59, 3, 2, 2, cHi);
+
+    // Lv.3+: Tactical azure/gold crest pip at top center
+    if (t >= 3) {
+      pxBlock(ctx, 29, 2, 6, 3, cDark);
+      pxBlock(ctx, 30, 3, 4, 2, cHi);
+    }
+
+    // Lv.4+: Side winglet fins (violet -> crimson -> mythic gold)
+    if (t >= 4 && t < 7) {
+      const wingY = 26;
+      const wSpan = t >= 6 ? 8 : t >= 5 ? 6 : 4;
+      pxBlock(ctx, 2, wingY, wSpan, 3, cMain);
+      pxBlock(ctx, 2, wingY + 4, Math.max(2, wSpan - 2), 2, cHi);
+      pxBlock(ctx, 62 - wSpan, wingY, wSpan, 3, cMain);
+      pxBlock(ctx, 62 - Math.max(2, wSpan - 2), wingY + 4, Math.max(2, wSpan - 2), 2, cHi);
+    }
+
+    // Lv.5+: Molten shoulder pauldrons & orbiting sparks
+    if (t >= 5) {
+      pxBlock(ctx, 8, 56, 8, 3, cDark);
+      pxBlock(ctx, 10, 56, 4, 2, cHi);
+      pxBlock(ctx, 48, 56, 8, 3, cDark);
+      pxBlock(ctx, 50, 56, 4, 2, cHi);
+      pxBlock(ctx, 12, 12, 2, 2, cHi);
+      pxBlock(ctx, 50, 48, 2, 2, cHi);
+    }
+
+    // Lv.7+: DRAGON-FORGED EVOLUTION (Horns + Swept Dragon Wings + Weapon Enchant)
+    if (t >= 7) {
+      const hornC = t >= 10 ? '#fde047' : t >= 8 ? '#f5d0fe' : '#fbbf24';
+      const wingEdge = t >= 9 ? '#fde047' : t === 8 ? '#e879f9' : '#ef4444';
+      const wingFill = t >= 9 ? '#be123c' : t === 8 ? '#701a75' : '#991b1b';
+
+      // Curved Dragon Horns at upper flanks
+      // Left horn
+      pxBlock(ctx, 11, 6, 4, 4, hornC);
+      pxBlock(ctx, 8, 3, 4, 4, hornC);
+      pxBlock(ctx, 6, 1, 3, 3, '#fffbeb');
+      // Right horn
+      pxBlock(ctx, 49, 6, 4, 4, hornC);
+      pxBlock(ctx, 52, 3, 4, 4, hornC);
+      pxBlock(ctx, 55, 1, 3, 3, '#fffbeb');
+
+      // Swept Dragon Wings along left & right edges
+      const wingSteps = [
+        [2, 18, 9, 4], [2, 23, 11, 4], [2, 28, 8, 4], [3, 33, 6, 3]
+      ];
+      for (const [wx, wy, ww, wh] of wingSteps) {
+        pxBlock(ctx, wx, wy, ww, wh, wingFill);
+        pxBlock(ctx, wx, wy, ww, 2, wingEdge);
+        pxBlock(ctx, 64 - wx - ww, wy, ww, wh, wingFill);
+        pxBlock(ctx, 64 - wx - ww, wy, ww, 2, wingEdge);
+      }
+
+      // Special iconic weapon evolution accents for bow ("Nỏ Rồng"), blades & heavy firearms
+      if (type === 'bow') {
+        // Golden dragon-head prows + blazing ember bowstring accent
+        pxBlock(ctx, 44, 15, 10, 6, '#b91c1c');
+        pxBlock(ctx, 46, 13, 8, 4, '#facc15');
+        pxBlock(ctx, 52, 15, 4, 2, '#ffffff');
+        pxBlock(ctx, 18, 42, 18, 2, '#f97316');
+        pxBlock(ctx, 20, 40, 14, 2, '#fef08a');
+      } else if (type === 'dagger' || type === 'glaive_launcher' || type === 'saw_turret') {
+        // Blazing dragon-fang edge gleam
+        pxBlock(ctx, 42, 14, 8, 3, wingEdge);
+        pxBlock(ctx, 46, 11, 5, 3, '#ffffff');
+      } else if (type === 'laser' || type === 'sniper_amr' || type === 'orbital_laser' || type === 'tesla' || type === 'storm_coil') {
+        // Overcharged mythic reactor muzzle
+        pxBlock(ctx, 46, 26, 7, 7, wingEdge);
+        pxBlock(ctx, 48, 28, 3, 3, '#ffffff');
+      }
+    }
+
+    // Lv.9+: Celestial Halo Crown & orbiting solar gems
+    if (t >= 9) {
+      pxBlock(ctx, 22, 1, 20, 2, '#fde047');
+      pxBlock(ctx, 26, 0, 12, 2, '#ffffff');
+      pxBlock(ctx, 18, 2, 2, 2, '#fb7185');
+      pxBlock(ctx, 44, 2, 2, 2, '#fb7185');
+    }
+
+    // Lv.10: APEX DRAGON-KING CROWN & COSMIC EMBERS
+    if (t >= 10) {
+      // Three-pronged royal dragon crown at top-center
+      pxBlock(ctx, 24, 3, 16, 4, '#b91c1c');
+      pxBlock(ctx, 25, 1, 3, 5, '#fde047');
+      pxBlock(ctx, 30, 0, 4, 6, '#ffffff');
+      pxBlock(ctx, 36, 1, 3, 5, '#fde047');
+      // Corner cosmic sparks
+      pxBlock(ctx, 5, 50, 3, 3, '#fde047');
+      pxBlock(ctx, 56, 50, 3, 3, '#fde047');
+      pxBlock(ctx, 31, 59, 4, 4, '#fde047');
+    }
+
+    // Crisp bottom-right tier pip bar (micro pixel diamonds for quick visual tier check)
+    const pipCount = Math.min(5, Math.ceil(t / 2));
+    for (let i = 0; i < pipCount; i++) {
+      const px = 22 + i * 5;
+      pxBlock(ctx, px, 59, 3, 3, '#090d16');
+      pxBlock(ctx, px + 1, 60, 2, 2, t >= 7 ? '#fde047' : cHi);
+    }
+
+    ctx.restore();
+  }
 
   function drawGearShape(ctx, type, tier, size = 64) {
     const pal = getTierPalette(tier);
@@ -957,24 +1100,103 @@
     canvas.height = 64;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      drawGearShape(ctx, type, t, 64);
+      const pal = getTierPalette(t);
+      if (t >= 2) {
+        // Progressive tier halo backdrop behind evolved gear
+        const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 31);
+        grad.addColorStop(0, pal.glow + (t >= 7 ? '88' : '44'));
+        grad.addColorStop(0.65, pal.dark + (t >= 7 ? '44' : '22'));
+        grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+      }
+
+      // Draw PixelFX aura ring behind mythic Lv.7+ evolved gears when PixelFX is ready
+      if (t >= 7 && global.PixelFX && typeof global.PixelFX.renderFrameCanvas === 'function') {
+        try {
+          const auraId = t >= 9 ? 'fire/fire-ring' : 'impacts/crit-hit';
+          const fxFrame = global.PixelFX.renderFrameCanvas(auraId, {
+            palette: t >= 9 ? global.PixelFX.PAL.fire : [pal.dark, pal.primary, pal.accent, '#ffffff']
+          }, 0.35);
+          if (fxFrame && fxFrame.canvas && typeof ctx.drawImage === 'function') {
+            ctx.save();
+            ctx.globalAlpha = t >= 10 ? 0.85 : 0.65;
+            if (ctx.imageSmoothingEnabled !== undefined) ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(fxFrame.canvas, 0, 0, fxFrame.w, fxFrame.h, 2, 2, 60, 60);
+            ctx.restore();
+          }
+        } catch (_) { /* ignore in stripped test DOMs */ }
+      }
+
+      const baseImg = baseGearImgMap.get(type);
+      const hasLoadedBase = baseImg && baseImg.complete && baseImg.naturalWidth > 0;
+      if (hasLoadedBase && typeof ctx.drawImage === 'function') {
+        ctx.save();
+        if (ctx.imageSmoothingEnabled !== undefined) ctx.imageSmoothingEnabled = false;
+        const pad = t >= 7 ? 7 : t >= 4 ? 5 : 4;
+        ctx.drawImage(baseImg, pad, pad, 64 - pad * 2, 64 - pad * 2);
+        ctx.restore();
+      } else {
+        drawGearShape(ctx, type, t, 64);
+      }
+
+      drawTierEvolutionOverlay(ctx, type, t);
     }
     const url = canvas.toDataURL('image/png');
     gearUrlCache.set(key, url);
     return url;
   }
 
+  function preloadBaseGears(types = [], onUpdate) {
+    if (typeof Image === 'undefined' || !Array.isArray(types)) return;
+    let dirty = false;
+    const scheduleRefresh = () => {
+      if (_preloadTimer) clearTimeout(_preloadTimer);
+      _preloadTimer = setTimeout(() => {
+        if (dirty && typeof onUpdate === 'function') {
+          dirty = false;
+          onUpdate();
+        }
+      }, 60);
+    };
+
+    for (const type of types) {
+      if (baseGearImgMap.has(type)) continue;
+      const img = new Image();
+      img.onload = () => {
+        // Invalidate composite caches so Lv.2..10 sprites immediately re-composite over the real HF asset
+        for (const k of Array.from(gearUrlCache.keys())) {
+          if (k.startsWith(`${type}_`)) gearUrlCache.delete(k);
+        }
+        for (const k of Array.from(gearImgCache.keys())) {
+          if (k.startsWith(`${type}_`)) gearImgCache.delete(k);
+        }
+        dirty = true;
+        scheduleRefresh();
+      };
+      img.onerror = () => {
+        // Fallback drawGearShape handles missing base PNGs gracefully
+      };
+      img.src = `assets/gears/${type}.png`;
+      baseGearImgMap.set(type, img);
+    }
+  }
+
   function getGearImage(type, tier = 1) {
     const t = Math.min(10, Math.max(1, parseInt(tier, 10) || 1));
-    const key = `${type}`;
+    const key = `${type}_${t}`;
     if (gearImgCache.has(key)) return gearImgCache.get(key);
     if (typeof Image === 'undefined') return null;
     const img = new Image();
-    img.onerror = () => {
-      img.onerror = null;
+    if (t <= 1) {
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = renderGearDataURL(type, 1);
+      };
+      img.src = `assets/gears/${type}.png`;
+    } else {
       img.src = renderGearDataURL(type, t);
-    };
-    img.src = `assets/gears/${type}.png`;
+    }
     gearImgCache.set(key, img);
     return img;
   }
@@ -1508,6 +1730,7 @@
   global.OutpostSprites = {
     getTierPalette,
     renderGearDataURL,
+    preloadBaseGears,
     getGearImage,
     drawDesertBackdrop,
     drawHeroAndBunker,

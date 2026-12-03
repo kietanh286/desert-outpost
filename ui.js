@@ -28,6 +28,14 @@ class AppController {
     this.initYouTubeSDK();
     this.initLanguage();
     this.initTutorial();
+    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.preloadBaseGears === 'function' && typeof GEAR_TYPES !== 'undefined') {
+      OutpostSprites.preloadBaseGears(Object.keys(GEAR_TYPES), () => {
+        if (this.battleScreen && !this.battleScreen.classList.contains('hidden')) {
+          this.renderBackpack();
+        }
+        if (typeof this.renderLobbyArsenal === 'function') this.renderLobbyArsenal();
+      });
+    }
     this.renderLobby();
   }
 
@@ -1446,8 +1454,12 @@ class AppController {
       card.style.gridColumn = `${item.c + 1} / span ${renderW}`;
       card.style.gridRow = `${item.r + 1} / span ${renderH}`;
 
+      const evoTitle = typeof getGearEvolutionTitle === 'function'
+        ? getGearEvolutionTitle(item.type, item.tier || 1)
+        : (GEAR_TYPES[item.type]?.name || item.type);
+      card.title = `${evoTitle} (★${item.tier || 1})`;
       card.innerHTML = `
-        <div class="bp-item-tier">★${item.tier}</div>
+        <div class="bp-item-tier">${(item.tier || 1) >= 7 ? '🐉 ' : ''}★${item.tier}</div>
         ${getGearSVG(item.type, item.tier, false)}
       `;
 
@@ -2028,7 +2040,9 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         this.run.stashSlots[dragObj.stashIndex] = null;
       }
       sfx.merge();
-      const sGName = typeof t === 'function' ? t('gear.' + existingStashItem.type + '.name', GEAR_TYPES[existingStashItem.type]?.name || existingStashItem.type) : (GEAR_TYPES[existingStashItem.type]?.name || existingStashItem.type);
+      const sGName = typeof getGearEvolutionTitle === 'function'
+        ? getGearEvolutionTitle(existingStashItem.type, existingStashItem.tier)
+        : (typeof t === 'function' ? t('gear.' + existingStashItem.type + '.name', GEAR_TYPES[existingStashItem.type]?.name || existingStashItem.type) : (GEAR_TYPES[existingStashItem.type]?.name || existingStashItem.type));
       const sMergeMsg = typeof t === 'function' ? t('toast.merged_in_stash', '✨ Merged ' + sGName + ' to ★' + existingStashItem.tier + ' in Stash!', { name: sGName, tier: existingStashItem.tier }) : '✨ Hợp nhất ' + sGName + ' lên ★' + existingStashItem.tier + ' tại Hàng Dự Bị!';
       this.showToast(sMergeMsg);
       this.renderBackpack();
@@ -2237,7 +2251,9 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       }
       sfx.merge();
       if (navigator.vibrate) { try { navigator.vibrate([40, 30, 60]); } catch(e){} }
-      const gName = typeof t === 'function' ? t('gear.' + mergeTarget.type + '.name', GEAR_TYPES[mergeTarget.type]?.name || mergeTarget.type) : (GEAR_TYPES[mergeTarget.type]?.name || mergeTarget.type);
+      const gName = typeof getGearEvolutionTitle === 'function'
+        ? getGearEvolutionTitle(mergeTarget.type, mergeTarget.tier)
+        : (typeof t === 'function' ? t('gear.' + mergeTarget.type + '.name', GEAR_TYPES[mergeTarget.type]?.name || mergeTarget.type) : (GEAR_TYPES[mergeTarget.type]?.name || mergeTarget.type));
       const mergeMsg = typeof t === 'function' ? t('toast.merged_gear', 'Merged ' + gName + ' to ★' + mergeTarget.tier + '!', { name: gName, tier: mergeTarget.tier }) : 'Merged ' + gName + ' to ★' + mergeTarget.tier + '!';
       this.showToast(mergeMsg);
       if (this.gtutActive && (this.gtutStep === 3 || this.gtutStep === 4)) setTimeout(() => this.setGameplayTutorialStep(5), 100);
@@ -2339,7 +2355,9 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           this.meta.save();
         }
         sfx.merge();
-        const gName2 = typeof t === 'function' ? t('gear.' + targetItem.type + '.name', GEAR_TYPES[targetItem.type]?.name || targetItem.type) : (GEAR_TYPES[targetItem.type]?.name || targetItem.type);
+        const gName2 = typeof getGearEvolutionTitle === 'function'
+          ? getGearEvolutionTitle(targetItem.type, targetItem.tier)
+          : (typeof t === 'function' ? t('gear.' + targetItem.type + '.name', GEAR_TYPES[targetItem.type]?.name || targetItem.type) : (GEAR_TYPES[targetItem.type]?.name || targetItem.type));
         const mergeMsg2 = typeof t === 'function' ? t('toast.merged_gear', 'Merged ' + gName2 + ' to ★' + targetItem.tier + '!', { name: gName2, tier: targetItem.tier }) : 'Merged ' + gName2 + ' to ★' + targetItem.tier + '!';
         this.showToast(mergeMsg2);
         this.renderBackpack();

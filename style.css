@@ -5332,3 +5332,27 @@ html::-webkit-scrollbar,
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ==========================================
+ * TIER 2-10 PROGRESSIVE EVOLUTION VISUALS
+ * ========================================== */
+.pixel-gear-card-wrapper.evo-uncommon {
+  filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.55));
+}
+.pixel-gear-card-wrapper.evo-rare {
+  filter: drop-shadow(0 0 5px rgba(192, 132, 252, 0.7));
+}
+.pixel-gear-card-wrapper.evo-dragon {
+  filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.9)) drop-shadow(0 0 12px rgba(239, 68, 68, 0.65));
+  animation: evoDragonPulse 1.8s ease-in-out infinite alternate;
+}
+.bp-item-card.tier-7,
+.bp-item-card.tier-8,
+.bp-item-card.tier-9,
+.bp-item-card.tier-10 {
+  box-shadow: inset 0 0 10px rgba(251, 191, 36, 0.35), 0 0 10px rgba(245, 158, 11, 0.45);
+}
+@keyframes evoDragonPulse {
+  from { transform: scale(1); filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.55)); }
+  to   { transform: scale(1.04); filter: drop-shadow(0 0 10px rgba(253, 224, 71, 1)) drop-shadow(0 0 16px rgba(225, 29, 72, 0.8)); }
+}
