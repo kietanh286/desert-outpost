@@ -4667,3 +4667,258 @@ html::-webkit-scrollbar,
   min-height: 36px;
   padding: 6px 12px;
 }
+
+/* Weapon Fusion Highlight & Rotated Items */
+.bp-cell.highlight-fusion {
+  background: rgba(232, 121, 249, 0.35) !important;
+  border-color: #e879f9 !important;
+  box-shadow: inset 0 0 12px rgba(232, 121, 249, 0.75);
+}
+
+.bp-item-card.is-rotated .gear-img-sprite,
+.floating-drag-ghost.is-rotated .gear-img-sprite {
+  transform: rotate(90deg);
+}
+
+.bp-item-card.is-evolved {
+  border-color: #e879f9 !important;
+  box-shadow: 0 0 12px rgba(232, 121, 249, 0.55), inset 0 0 8px rgba(244, 114, 182, 0.35);
+}
+
+/* Daily Quests & 7-Day Check-In UI */
+.lobby-daily-strip {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 12px 6px;
+}
+
+.btn-daily-quests {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #1e293b, #0f172a);
+  color: #fde047;
+  border: 1.5px solid #f59e0b;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.daily-badge-pill {
+  background: #ef4444;
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.daily-quests-box {
+  max-width: 420px;
+  width: 94%;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.daily-sec-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #94a3b8;
+  margin: 10px 0 6px;
+}
+
+.daily-login-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.daily-day-card {
+  background: #1e293b;
+  border: 1.5px solid #334155;
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.daily-day-card.claimed {
+  opacity: 0.55;
+  border-color: #22c55e;
+}
+
+.daily-day-card.active-today {
+  border-color: #fbbf24;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.25), #1e293b);
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+
+.dd-day {
+  font-weight: 800;
+  color: #cbd5e1;
+  font-size: 10px;
+}
+
+.dd-amount {
+  font-weight: 900;
+  color: #fbbf24;
+  margin: 3px 0;
+}
+
+.dd-status {
+  font-size: 10px;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.daily-quests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.daily-quest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.dq-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dq-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #f1f5f9;
+  margin-bottom: 4px;
+}
+
+.dq-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dq-progress-bar {
+  flex: 1;
+  height: 7px;
+  background: #0f172a;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.dq-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #22c55e);
+}
+
+.dq-progress-txt {
+  font-size: 10px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.dq-claim-btn {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 8px;
+  background: #22c55e;
+  color: #052e16;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dq-claim-btn:disabled {
+  background: #334155;
+  color: #64748b;
+  cursor: default;
+}
+
+/* Post-Match Damage Breakdown */
+.dps-report-card {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin: 8px 0 10px;
+  text-align: left;
+}
+
+.dps-report-title {
+  font-size: 11px;
+  font-weight: 900;
+  color: #38bdf8;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.dps-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dps-report-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dps-row-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dps-row-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.dps-row-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dps-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 2px;
+}
+
+.dps-row-val {
+  color: #fbbf24;
+}
+
+.dps-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: #0f172a;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.dps-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+}

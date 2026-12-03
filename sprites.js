@@ -564,6 +564,185 @@
         break;
       }
 
+      case 'hellfire_launcher': {
+        // Quad-chamber napalm rocket pod with glowing magma warheads
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.4;
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(10, 14, 44, 34, 6);
+        ctx.fill();
+        ctx.stroke();
+        // Warning hazard stripe + sight
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(14, 18, 36, 6);
+        // 2x2 launcher barrels with glowing warhead tips
+        [21, 43].forEach(bx => {
+          [28, 41].forEach(by => {
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(bx, by, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fb923c';
+            ctx.beginPath();
+            ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+        // Flame crown crest
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(28, 12); ctx.lineTo(32, 4); ctx.lineTo(36, 12);
+        ctx.closePath();
+        ctx.fill();
+        break;
+      }
+
+      case 'rail_crossbow': {
+        // High-tech twin-rail electromagnetic crossbow
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.4;
+        // Bowed carbon limbs
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(14, 12);
+        ctx.quadraticCurveTo(32, 30, 50, 12);
+        ctx.stroke();
+        // Central rail body
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.roundRect(26, 10, 12, 44, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Glowing rail bolt & coils
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(30, 6, 4, 34);
+        ctx.fillStyle = '#0ea5e9';
+        [20, 28, 36].forEach(ry => ctx.fillRect(24, ry, 16, 3));
+        break;
+      }
+
+      case 'storm_coil': {
+        // Cryo-plasma Tesla spire with frost rings & arc crown
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.3;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(20, 42, 24, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Central spire
+        ctx.fillStyle = '#0891b2';
+        ctx.beginPath();
+        ctx.roundRect(26, 18, 12, 26, 3);
+        ctx.fill();
+        ctx.stroke();
+        // Frost rings
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(32, 27, 13, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(32, 35, 11, 3.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // Plasma crown orb
+        ctx.fillStyle = '#cffafe';
+        ctx.beginPath();
+        ctx.arc(32, 13, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#22d3ee';
+        ctx.stroke();
+        break;
+      }
+
+      case 'gatling_vulcan': {
+        // Multi-barrel rotary Vulcan minigun with ammo drum
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        // Ammo drum
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.arc(22, 42, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Receiver housing
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(14, 22, 22, 16, 4);
+        ctx.fill();
+        ctx.stroke();
+        // Tri-barrel cluster
+        ctx.fillStyle = '#94a3b8';
+        [22, 28, 34].forEach(by => {
+          ctx.beginPath();
+          ctx.roundRect(34, by, 22, 4, 1.5);
+          ctx.fill();
+          ctx.stroke();
+        });
+        // Gold cooling collar
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(42, 20, 6, 20);
+        break;
+      }
+
+      case 'orbital_laser': {
+        // Orbital satellite prism dish + magenta focus beam
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        // Solar wings
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fillRect(6, 20, 14, 20);
+        ctx.strokeRect(6, 20, 14, 20);
+        ctx.fillRect(44, 20, 14, 20);
+        ctx.strokeRect(44, 20, 14, 20);
+        // Core emitter pod
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(32, 26, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Crystal lens + beam
+        ctx.fillStyle = '#f0abfc';
+        ctx.beginPath();
+        ctx.arc(32, 26, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e879f9';
+        ctx.fillRect(29, 36, 6, 20);
+        break;
+      }
+
+      case 'phantom_katana': {
+        // Twin-edge obsidian & amethyst spirit katana
+        ctx.save();
+        ctx.translate(32, 32);
+        ctx.rotate(-Math.PI / 4);
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2.2;
+        // Curved blade
+        ctx.fillStyle = '#e9d5ff';
+        ctx.beginPath();
+        ctx.moveTo(-24, -4);
+        ctx.quadraticCurveTo(6, -8, 26, 0);
+        ctx.lineTo(18, 4);
+        ctx.quadraticCurveTo(0, 1, -24, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Glow spine
+        ctx.fillStyle = '#a855f7';
+        ctx.fillRect(-16, -2, 32, 2.5);
+        // Guard & hilt
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(-16, -7, 4, 14);
+        ctx.fillStyle = '#312e81';
+        ctx.fillRect(-26, -3, 10, 6);
+        ctx.restore();
+        break;
+      }
+
       case 'card':
       default: {
         ctx.strokeStyle = outline;

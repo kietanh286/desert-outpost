@@ -1,4591 +1,6 @@
 // ==========================================
-// IDLE MAFIA: DESERT OUTPOST - GAME ENGINE v5.0
-// Universal Pointer-Events Drag & Drop, Dual-Layer Suitcase Grid,
-// Direct Hero-Laser Beam, Exact Cell Sizing (No Overflow), Hardcore 1-Item Roll
+// DESERT OUTPOST: UI CONTROLLER & BOOTSTRAP
 // ==========================================
-
-// --- Web Audio Synthesizer ---
-class SoundFX {
-  constructor() {
-    this.ctx = null;
-    this.enabled = true;
-    this.volume = 0.8;
-  }
-  init() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
-  }
-  playTone(freq, type, duration, startVol = 0.15) {
-    if (!this.enabled || this.volume <= 0) return;
-    this.init();
-    if (!this.ctx) return;
-    try {
-      const actualVol = startVol * this.volume;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      gain.gain.setValueAtTime(actualVol, this.ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + duration);
-    } catch (e) {}
-  }
-  shoot(type) {
-    if (type === 'laser') this.playTone(850, 'sawtooth', 0.12, 0.1);
-    else if (type === 'firearm') this.playTone(450, 'square', 0.05, 0.09);
-    else if (type === 'molotov') this.playTone(200, 'triangle', 0.18, 0.12);
-    else this.playTone(360, 'sine', 0.06, 0.08);
-  }
-  hit() { this.playTone(180, 'triangle', 0.04, 0.08); }
-  explosion() { this.playTone(70, 'sawtooth', 0.32, 0.25); }
-  merge() {
-    this.playTone(523.25, 'triangle', 0.09, 0.18);
-    setTimeout(() => this.playTone(659.25, 'triangle', 0.09, 0.18), 70);
-    setTimeout(() => this.playTone(783.99, 'triangle', 0.15, 0.22), 140);
-  }
-  coin() {
-    this.playTone(987.77, 'sine', 0.06, 0.12);
-    setTimeout(() => this.playTone(1318.51, 'sine', 0.1, 0.18), 50);
-  }
-  victory() {
-    [400, 520, 650, 780, 1040].forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'sine', 0.15, 0.2), i * 80);
-    });
-  }
-}
-
-const sfx = new SoundFX();
-
-// ==========================================
-// ADMIN EQUIPMENT CONFIGURATION (BẢNG CẤU HÌNH TRANG BỊ)
-// ==========================================
-// Chỉnh sửa bảng này để thay đổi chỉ số tất cả trang bị trong game.
-// - id: Mã định danh
-// - name: Tên hiển thị  
-// - w, h: Kích thước ô trong vali (width x height)
-// - category: 'weapon' | 'support' | 'defense' | 'obstacle' | 'utility'
-// - baseDmg: Sát thương cơ bản (tier 1, level 1)
-// - rate: Thời gian hồi chiêu (giây) - số nhỏ = bắn nhanh
-// - aoe: Bán kính nổ diện rộng (0 = không có AoE)
-// - shieldBonus: Lượng khiên cộng thêm cho căn cứ
-// - reflection: Hệ số phản sát thương (1.0 = 100%)
-// - cashPerWave: Tiền thưởng mỗi wave (trang bị utility)
-// - desc: Mô tả công dụng
-// - sellPrice: Tiền thu về khi bán ở shop
-// - rollWeight: Trọng số xác suất khi roll (cao = dễ ra hơn)
-// - color: Màu UI accent
-// HELPER: LẤY ĐÚNG ĐƯỜNG DẪN ASSET CỦA TỪNG LOẠI TRANG BỊ & TIER
-function getGearIconPath(type, tier = 1) {
-  const clampedTier = Math.min(10, Math.max(1, tier || 1));
-  if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.renderGearDataURL === 'function') {
-    const dataUrl = OutpostSprites.renderGearDataURL(type, clampedTier);
-    if (dataUrl) return dataUrl;
-  }
-  const folder = (type === 'landmine' || type === 'vest' || type === 'shield') ? 'defense' :
-                 (type === 'belt' || type === 'drone' || type === 'scope' || type === 'speed_loader') ? 'support' :
-                 (type === 'card' || type === 'barrier') ? 'utility' : 'weapons';
-  return `assets/${folder}/${type}_lv${clampedTier}.png`;
-}
-
-const ADMIN_GEAR_CONFIG = {
-  bow: {
-    id: 'bow',
-    name: 'Nỏ Tác Chiến',
-    w: 2, h: 2,
-    category: 'weapon',
-    baseDmg: 45,
-    rate: 0.65,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Bắn mũi tên nỏ xuyên giáp và gây bạo kích cực lớn.',
-    sellPrice: 4,
-    rollWeight: 9,
-    color: '#10b981'
-  },
-  dagger: {
-    id: 'dagger',
-    name: 'Mafia Dagger',
-    w: 1, h: 1,
-    category: 'weapon',
-    baseDmg: 12,
-    rate: 0.3,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Fast close-range attacks targeting the nearest enemy.',
-    sellPrice: 2,
-    rollWeight: 15,
-    color: '#38bdf8'
-  },
-  laser: {
-    id: 'laser',
-    name: 'Heavy Mega Laser',
-    w: 2, h: 2,
-    category: 'weapon',
-    baseDmg: 26,
-    rate: 0.85,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Fires massive Mega Laser beams sweeping through enemies.',
-    sellPrice: 4,
-    rollWeight: 8,
-    color: '#38bdf8'
-  },
-  firearm: {
-    id: 'firearm',
-    name: 'Súng Lục / Tiểu Liên',
-    w: 2, h: 1,
-    category: 'weapon',
-    baseDmg: 60,
-    rate: 1.0,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Nã từng phát đạn công phá uy lực cao.',
-    sellPrice: 3,
-    rollWeight: 12,
-    color: '#f97316'
-  },
-  belt: {
-    id: 'belt',
-    name: 'Ammo Belt',
-    w: 2, h: 1,
-    category: 'support',
-    baseDmg: 0,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    isSupport: true,
-    desc: '+12% Damage to all adjacent guns.',
-    sellPrice: 2,
-    rollWeight: 10,
-    color: '#ef4444'
-  },
-  vest: {
-    id: 'vest',
-    name: 'Kevlar Vest',
-    w: 2, h: 2,
-    category: 'defense',
-    baseDmg: 0,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 60,
-    reflection: 0.35,
-    regenShield: 3.5,
-    regenHp: 2.0,
-    cashPerWave: 0,
-    isDefense: true,
-    desc: '+60 Base Shield, +3.5 Shield/s, +2 HP/s regen, 35% damage reflect.',
-    sellPrice: 4,
-    rollWeight: 7,
-    color: '#3b82f6'
-  },
-  shield: {
-    id: 'shield',
-    name: 'Riot Shield',
-    w: 2, h: 3,
-    category: 'defense',
-    baseDmg: 0,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 100,
-    reflection: 0,
-    regenShield: 7.0,
-    regenHp: 0,
-    cashPerWave: 0,
-    isDefense: true,
-    desc: '+100 Massive Base Shield, quantum recharge +7.0 Shield/s.',
-    sellPrice: 5,
-    rollWeight: 4,
-    color: '#64748b'
-  },
-  barrier: {
-    id: 'barrier',
-    name: 'Spike Barrier',
-    w: 4, h: 1,
-    category: 'obstacle',
-    baseDmg: 8,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    isObstacle: true,
-    desc: 'Deploys obstacles slowing and damaging desert enemies.',
-    sellPrice: 3,
-    rollWeight: 5,
-    color: '#f59e0b'
-  },
-  molotov: {
-    id: 'molotov',
-    name: 'Classic Molotov',
-    w: 1, h: 2,
-    category: 'weapon',
-    baseDmg: 20,
-    rate: 1.5,
-    aoe: 55,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Spills flame zones dealing burning damage over time.',
-    sellPrice: 3,
-    rollWeight: 8,
-    color: '#dc2626'
-  },
-  card: {
-    id: 'card',
-    name: 'Thẻ ATM / Tín Dụng',
-    w: 1, h: 1,
-    category: 'utility',
-    baseDmg: 0,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 15,
-    isUtility: true,
-    desc: 'Tự động rút tiền thưởng thêm khi vượt qua mỗi đợt Wave quái vật.',
-    sellPrice: 2,
-    rollWeight: 10,
-    color: '#a855f7'
-  },
-  flamethrower: {
-    id: 'flamethrower',
-    name: 'Flamethrower',
-    w: 2, h: 2,
-    category: 'weapon',
-    baseDmg: 35,
-    rate: 0.16,
-    aoe: 45,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Shoots cone of continuous fire, stacking heavy burn DoT.',
-    sellPrice: 5,
-    rollWeight: 8,
-    color: '#ea580c'
-  },
-  cryo_grenade: {
-    id: 'cryo_grenade',
-    name: 'Cryo Grenade',
-    w: 1, h: 2,
-    category: 'weapon',
-    baseDmg: 28,
-    rate: 1.8,
-    aoe: 40,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Freezes enemies for 1.5s and amplifies damage taken by +40%.',
-    sellPrice: 4,
-    rollWeight: 9,
-    color: '#06b6d4'
-  },
-  landmine: {
-    id: 'landmine',
-    name: 'Auto Landmine',
-    w: 1, h: 1,
-    category: 'defense',
-    baseDmg: 180,
-    rate: 2.5,
-    aoe: 55,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    isDefense: true,
-    desc: 'Deploys proximity mines that detonate on contact.',
-    sellPrice: 3,
-    rollWeight: 10,
-    color: '#ef4444'
-  },
-  drone: {
-    id: 'drone',
-    name: 'Assault Drone',
-    w: 2, h: 1,
-    category: 'support',
-    baseDmg: 22,
-    rate: 0.6,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    isSupport: true,
-    desc: 'Patrols around base providing sniper support & +15% Crit Rate.',
-    sellPrice: 5,
-    rollWeight: 8,
-    color: '#3b82f6'
-  },
-  scope: {
-    id: 'scope',
-    name: 'Precision Scope',
-    w: 1, h: 1,
-    category: 'support',
-    baseDmg: 0,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    isSupport: true,
-    desc: '+30% Crit Damage and +20% Range to adjacent guns & bows.',
-    sellPrice: 3,
-    rollWeight: 9,
-    color: '#8b5cf6'
-  },
-  tesla: {
-    id: 'tesla',
-    name: 'Tesla Tower',
-    w: 2, h: 2,
-    category: 'weapon',
-    baseDmg: 48,
-    rate: 1.3,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Discharges chained lightning across 4-8 enemies, stunning 0.4s.',
-    sellPrice: 6,
-    rollWeight: 7,
-    color: '#a855f7'
-  },
-  mortar: {
-    id: 'mortar',
-    name: 'Siege Mortar',
-    w: 3, h: 2,
-    category: 'weapon',
-    baseDmg: 110,
-    rate: 2.8,
-    aoe: 70,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    desc: 'Lobs explosive long-range artillery shells (70px AoE).',
-    sellPrice: 7,
-    rollWeight: 6,
-    color: '#f59e0b'
-  },
-  speed_loader: {
-    id: 'speed_loader',
-    name: 'Quick Loader',
-    w: 1, h: 2,
-    category: 'support',
-    baseDmg: 0,
-    rate: 0,
-    aoe: 0,
-    shieldBonus: 0,
-    reflection: 0,
-    cashPerWave: 0,
-    isSupport: true,
-    desc: '-25% Cooldown (faster fire rate) for all adjacent weapons.',
-    sellPrice: 4,
-    rollWeight: 9,
-    color: '#eab308'
-  }
-};
-
-// GEAR_TYPES được sinh ra từ ADMIN_GEAR_CONFIG (backwards compatible)
-const GEAR_TYPES = {};
-Object.keys(ADMIN_GEAR_CONFIG).forEach(key => {
-  const cfg = ADMIN_GEAR_CONFIG[key];
-  GEAR_TYPES[key] = { ...cfg };
-});
-
-function updateGearTypesI18n() {
-  if (typeof t !== 'function') return;
-  Object.keys(ADMIN_GEAR_CONFIG).forEach(key => {
-    const cfg = ADMIN_GEAR_CONFIG[key];
-    const nameKey = 'gear.' + key + '.name';
-    const descKey = 'gear.' + key + '.desc';
-    const transName = t(nameKey);
-    const transDesc = t(descKey);
-    if (transName && transName !== nameKey) {
-      cfg.name = transName;
-      if (GEAR_TYPES[key]) GEAR_TYPES[key].name = transName;
-    }
-    if (transDesc && transDesc !== descKey) {
-      cfg.desc = transDesc;
-      if (GEAR_TYPES[key]) GEAR_TYPES[key].desc = transDesc;
-    }
-  });
-}
-// Initial sync
-if (typeof t === 'function') updateGearTypesI18n();
-
-
-const LAND_TILE_SHAPES = [
-  { id: 'strip_h_1x2', name: 'Horizontal Strip 1x2', nameVi: 'Thanh Ngang 1x2', w: 2, h: 1 },
-  { id: 'strip_v_2x1', name: 'Vertical Strip 2x1', nameVi: 'Thanh Dọc 2x1', w: 1, h: 2 },
-  { id: 'strip_h_1x3', name: 'Horizontal Strip 1x3', nameVi: 'Thanh Ngang 1x3', w: 3, h: 1 },
-  { id: 'strip_v_3x1', name: 'Vertical Strip 3x1', nameVi: 'Thanh Dọc 3x1', w: 1, h: 3 },
-  { id: 'square_2x2',  name: 'Square 2x2', nameVi: 'Khối Vuông 2x2', w: 2, h: 2 },
-  { id: 'strip_v_4x1', name: 'Vertical Strip 4x1', nameVi: 'Thanh Dọc 4x1', w: 1, h: 4 },
-  { id: 'strip_h_1x4', name: 'Horizontal Strip 1x4', nameVi: 'Thanh Ngang 1x4', w: 4, h: 1 }
-];
-
-function getLandTileName(shape) {
-  if (!shape) return typeof t === 'function' ? t('gear.land.name', 'Expansion Tile') : 'Expansion Tile';
-  const isVi = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : (typeof currentLang !== 'undefined' ? currentLang : 'en')) === 'vi';
-  const list = (typeof LAND_TILE_SHAPES !== 'undefined' && Array.isArray(LAND_TILE_SHAPES)) ? LAND_TILE_SHAPES : [];
-  const found = list.find(s => s.id === shape.id || s.name === shape.name || s.nameVi === shape.name || (s.w === shape.w && s.h === shape.h));
-  if (found) {
-    return isVi
-      ? (typeof t === 'function' ? t('land.' + found.id, found.nameVi) : found.nameVi)
-      : (typeof t === 'function' ? t('land.' + found.id, found.name) : found.name);
-  }
-  return isVi ? 'Mảnh Đất' : 'Expansion Tile';
-}
-
-// ==========================================
-// PIXEL-ART ASSETS (HUGGING FACE DATASET & CRISP FALLBACK)
-// ==========================================
-function getGearSVG(type, tier = 1, isLand = false) {
-  if (isLand) {
-    return `
-      <div class="pixel-gear-card-wrapper" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
-        <img src="assets/environment/desert_tile.png" alt="Mảnh Vali" class="pixel-asset-img" style="width:82%;height:82%;object-fit:cover;image-rendering:pixelated;image-rendering:-moz-crisp-edges;image-rendering:crisp-edges;-ms-interpolation-mode:nearest-neighbor;border:2px dashed #38bdf8;border-radius:4px;">
-      </div>
-    `;
-  }
-
-  const clampedTier = Math.min(10, Math.max(1, tier || 1));
-  const pngPath = getGearIconPath(type, clampedTier);
-
-  return `
-    <div class="pixel-gear-card-wrapper" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;">
-      <img src="${pngPath}" alt="${type}" class="pixel-asset-img" style="max-width:86%;max-height:86%;object-fit:contain;image-rendering:pixelated;image-rendering:-moz-crisp-edges;image-rendering:crisp-edges;-ms-interpolation-mode:nearest-neighbor;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.5));">
-    </div>
-  `;
-}
-
-
-// 5 MÀN CHIẾN DỊCH MAFIA DESERT OUTPOST
-// MAPPING MÁU TỐI ĐA CỦA TRÙM THEO MÀN (THEO YÊU CẦU CÂN BẰNG: Màn 1: 70k, Màn 2: 90k, Màn 3: 120k, Màn 4: 150k, Màn 5: 200k)
-const STAGE_BOSS_MAX_HP = {
-  1: 70000,
-  2: 90000,
-  3: 120000,
-  4: 150000,
-  5: 200000
-};
-
-// MAPPING MỞ KHÓA TRANG BỊ MỚI THEO CHIẾN CÔNG MỖI MÀN
-const STAGE_GEAR_UNLOCKS = {
-  1: [
-    { id: 'bow', name: 'Tactical Crossbow', category: 'weapon', desc: 'Fires high-tech piercing bolts with massive critical hits.' },
-    { id: 'barrier', name: 'Spike Barrier', category: 'obstacle', desc: 'Deploys road hazards that obstruct and slow down desert beasts.' }
-  ],
-  2: [
-    { id: 'vest', name: 'Kevlar Vest', category: 'defense', desc: 'Boosts Base Shield, passive HP regeneration and reflects damage.' },
-    { id: 'shield', name: 'Riot Shield', category: 'defense', desc: 'Provides heavy aegis barrier, stopping ranged enemy firepower.' }
-  ],
-  3: [
-    { id: 'laser', name: 'Heavy Mega Laser', category: 'weapon', desc: 'Fires massive laser beams sweeping through enemy hordes.' },
-    { id: 'belt', name: 'Ammo Belt', category: 'support', desc: '+12% Damage and firepower boost to all adjacent guns.' }
-  ],
-  4: [
-    { id: 'flamethrower', name: 'Flamethrower', category: 'weapon', desc: 'Spews continuous cone of flames burning area targets.' },
-    { id: 'cryo_grenade', name: 'Cryo Grenade', category: 'weapon', desc: 'Freezes enemies and amplifies damage taken.' },
-    { id: 'tesla', name: 'Tesla Tower', category: 'weapon', desc: 'Arcs lightning across multiple targets, inflicting stun.' },
-    { id: 'mortar', name: 'Siege Mortar', category: 'weapon', desc: 'Long-range artillery bombardment shattering monster ranks.' }
-  ],
-  5: [
-    { id: 'landmine', name: 'Desert Mine', category: 'defense', desc: 'Plants destructive proximity mines when stepped on.' },
-    { id: 'drone', name: 'Scout Drone', category: 'support', desc: 'Autonomous combat drone patrolling and covering the outpost.' },
-    { id: 'scope', name: 'Laser Scope', category: 'support', desc: 'Massively boosts range and critical strike chance.' },
-    { id: 'speed_loader', name: 'Twin Mag', category: 'support', desc: 'Accelerates reload speed and fire rate for adjacent guns.' }
-  ]
-};
-
-const BOSS_LIST = [
-  {
-    id: 'chizuru',
-    stage: 1,
-    name: 'CAPO CHIZURU YAMAMOTO',
-    areaName: 'DESERT OUTPOST',
-    level: 15,
-    totalWaves: 15,
-    unlockWave: 5,
-    bossWave: 15,
-    maxHp: 75000,
-    diamondReward: 10,
-    trait: 'Fires scorching Mega Lasers & Summons armored scorpions to assault the outpost!',
-    maxWave: 15,
-    maxScore: '750.000'
-  },
-  {
-    id: 'mech_titan',
-    stage: 2,
-    name: 'CHÚA TỂ CƠ GIỚI MECH GM-X',
-    areaName: 'THÀNH PHỐ NGẦM MECH',
-    level: 30,
-    totalWaves: 20,
-    unlockWave: 10,
-    bossWave: 20,
-    maxHp: 110000,
-    diamondReward: 20,
-    trait: 'Quantum deflection shield & Launches massive cluster missile barrages!',
-    maxWave: 20,
-    maxScore: '1.250.000'
-  },
-  {
-    id: 'golden_scorpion',
-    stage: 3,
-    name: 'GOLDEN TOXIC EMPEROR SCORPION',
-    areaName: 'GOLDEN VENOM OASIS',
-    level: 50,
-    totalWaves: 25,
-    unlockWave: 15,
-    bossWave: 25,
-    maxHp: 160000,
-    diamondReward: 35,
-    trait: 'Spews paralyzing venom disabling barriers & Crushes outpost with steel pincers!',
-    maxWave: 25,
-    maxScore: '1.850.000'
-  },
-  {
-    id: 'cyber_dragon',
-    stage: 4,
-    name: 'RỒNG MÁY CYBER SHENRON',
-    areaName: 'ORBITAL DREADNOUGHT',
-    level: 75,
-    totalWaves: 30,
-    unlockWave: 20,
-    bossWave: 30,
-    maxHp: 220000,
-    diamondReward: 50,
-    trait: 'Full-screen Plasma Breath & Phantom mirage evasion!',
-    maxWave: 30,
-    maxScore: '2.600.000'
-  },
-  {
-    id: 'don_corleone',
-    stage: 5,
-    name: 'DON CORLEONE DESERT OUTPOST',
-    areaName: 'SUPREME MAFIA HQ',
-    level: 100,
-    totalWaves: 35,
-    unlockWave: 25,
-    bossWave: 35,
-    maxHp: 300000,
-    diamondReward: 100,
-    trait: 'Supreme Godfather: Summons Capo guards, Atomic airstrike & Obsidian shield!',
-    maxWave: 35,
-    maxScore: '3.800.000'
-  }
-];
-
-const STAGES_LIST = BOSS_LIST;
-
-const WEAPON_PROGRESSION = {
-  bow: {
-    stat1Label: 'Sát Thương Mũi Tên',
-    stat2Label: 'Tốc Độ Giương Cung',
-    milestones: {
-      2: 'Mũi tên tích điện gây choáng nhẹ mục tiêu',
-      3: 'Tăng +25% tỉ lệ Bạo Kích xuyên giáp',
-      4: 'Bắn tỏa 3 mũi tên chùm cùng lúc',
-      5: 'Nỏ Thần Cyber Shenron (Max DMG)'
-    },
-    getStats: (lvl) => {
-      const dmg = Math.round(45 * (1 + (lvl - 1) * 0.35));
-      const spd = Math.max(0.35, (0.65 - (lvl - 1) * 0.05)).toFixed(2);
-      const nextDmg = Math.round(45 * (1 + lvl * 0.35));
-      const nextSpd = Math.max(0.35, (0.65 - lvl * 0.05)).toFixed(2);
-      return {
-        val1: dmg,
-        diff1: nextDmg - dmg,
-        val2: `${spd}s`,
-        diff2: `-${(parseFloat(spd) - parseFloat(nextSpd)).toFixed(2)}s`
-      };
-    }
-  },
-  laser: {
-    stat1Label: 'Sát Thương Chùm Tia',
-    stat2Label: 'Tần Suất Bắn',
-    milestones: {
-      2: 'Chùm tia siêu nhiệt xuyên giáp quái vật',
-      3: 'Tụ năng lượng xung kích bạo kích +18%',
-      4: 'Chùm Mega Laser kép quét 2 mục tiêu cùng lúc',
-      5: 'Pháo đài hạt nhân diệt thế (Max DMG)'
-    },
-    getStats: (lvl) => {
-      const dmg = Math.round(26 * (1 + (lvl - 1) * 0.35));
-      const spd = Math.max(0.4, (0.85 - (lvl - 1) * 0.06)).toFixed(2);
-      const nextDmg = Math.round(26 * (1 + lvl * 0.35));
-      const nextSpd = Math.max(0.4, (0.85 - lvl * 0.06)).toFixed(2);
-      return {
-        val1: dmg,
-        diff1: nextDmg - dmg,
-        val2: `${spd}s`,
-        diff2: `-${(parseFloat(spd) - parseFloat(nextSpd)).toFixed(2)}s`
-      };
-    }
-  },
-  firearm: {
-    stat1Label: 'Sát Thương Đạn',
-    stat2Label: 'Tốc Độ Xả Đạn',
-    milestones: {
-      2: 'Loạt bắn 3 viên (Burst Fire) dồn sát thương',
-      3: 'Đạn xuyên thấu nhiều mục tiêu cùng hàng',
-      4: 'Nòng đôi liên thanh (Twin Barrels +1 đạn)',
-      5: 'Súng máy Vulcan hủy diệt chiến trường'
-    },
-    getStats: (lvl) => {
-      const dmg = Math.round(48 * (1 + (lvl - 1) * 0.3));
-      const spd = Math.max(0.4, (1.0 - (lvl - 1) * 0.08)).toFixed(2);
-      const nextDmg = Math.round(48 * (1 + lvl * 0.3));
-      const nextSpd = Math.max(0.4, (1.0 - lvl * 0.08)).toFixed(2);
-      return {
-        val1: dmg,
-        diff1: nextDmg - dmg,
-        val2: `${spd}s`,
-        diff2: `-${(parseFloat(spd) - parseFloat(nextSpd)).toFixed(2)}s`
-      };
-    }
-  },
-  dagger: {
-    stat1Label: 'Sát Thương Dao',
-    stat2Label: 'Tốc Độ Vung Dao',
-    milestones: {
-      2: 'Đâm hiểm chí mạng x1.8 sát thương',
-      3: 'Vết cắt sâu gây xuất huyết liên tục',
-      4: 'Bão dao xoay 360° phản ứng tức thì',
-      5: 'Lưỡi hái sát thủ vô ảnh'
-    },
-    getStats: (lvl) => {
-      const dmg = Math.round(12 * (1 + (lvl - 1) * 0.3));
-      const spd = Math.max(0.12, (0.3 - (lvl - 1) * 0.025)).toFixed(2);
-      const nextDmg = Math.round(12 * (1 + lvl * 0.3));
-      const nextSpd = Math.max(0.12, (0.3 - lvl * 0.025)).toFixed(2);
-      return {
-        val1: dmg,
-        diff1: nextDmg - dmg,
-        val2: `${spd}s`,
-        diff2: `-${(parseFloat(spd) - parseFloat(nextSpd)).toFixed(2)}s`
-      };
-    }
-  },
-  belt: {
-    stat1Label: 'Tăng Uy Lực Ô Kế',
-    stat2Label: 'Phạm Vi Hiệu Ứng',
-    milestones: {
-      2: 'Kích hoạt thêm +6% sát thương lân cận',
-      3: 'Tiếp đạn thần tốc giảm 10% hồi chiêu',
-      4: 'Đạn bọc thép phá giáp quái vật',
-      5: 'Hộp tiếp đạn vô tận huyền thoại'
-    },
-    getStats: (lvl) => {
-      const buff = 12 + (lvl - 1) * 5;
-      return {
-        val1: `+${buff}% ATK`,
-        diff1: `5%`,
-        val2: `1 Ô Kề`,
-        diff2: `+Uy Lực`
-      };
-    }
-  },
-  vest: {
-    stat1Label: 'Phản Sát Thương',
-    stat2Label: 'Giảm Đòn Đánh',
-    milestones: {
-      2: 'Giảm 12% sát thương va chạm căn cứ',
-      3: 'Sóng xung kích đẩy lùi quái khi bị tấn công',
-      4: 'Khiên chấn động điện từ làm choáng',
-      5: 'Giáp phản lực Titan bất hoại'
-    },
-    getStats: (lvl) => {
-      const ref = 35 + (lvl - 1) * 15;
-      const red = Math.min(45, 10 + (lvl - 1) * 4);
-      return {
-        val1: `${ref}%`,
-        diff1: `15%`,
-        val2: `-${red}%`,
-        diff2: `-4%`
-      };
-    }
-  },
-  shield: {
-    stat1Label: 'Dung Lượng Khiên',
-    stat2Label: 'Tốc Độ Tự Hồi',
-    milestones: {
-      2: 'Tốc độ hồi khiên nhanh hơn 20%',
-      3: 'Lớp phủ nano chống tia laser quái',
-      4: 'Hồi ngay 15% khiên mỗi khi diệt Boss',
-      5: 'Trường lực phòng hộ tuyệt đối'
-    },
-    getStats: (lvl) => {
-      const hp = 80 + (lvl - 1) * 35;
-      const nextHp = 80 + lvl * 35;
-      const reg = 1.5 + (lvl - 1) * 0.8;
-      return {
-        val1: `${hp} HP`,
-        diff1: `${nextHp - hp}`,
-        val2: `+${reg.toFixed(1)}/s`,
-        diff2: `+0.8/s`
-      };
-    }
-  },
-  molotov: {
-    stat1Label: 'Sát Thương Cháy',
-    stat2Label: 'Thời Gian Đốt',
-    milestones: {
-      2: 'Biển lửa lan rộng thêm 20% diện tích',
-      3: 'Lửa napalm xanh thiêu rụi giáp sắt',
-      4: 'Vụ nổ kép hai giai đoạn uy lực x1.8',
-      5: 'Hỏa ngục vĩnh cửu thiêu rụi bầy quái'
-    },
-    getStats: (lvl) => {
-      const dmg = Math.round(20 * (1 + (lvl - 1) * 0.3));
-      const nextDmg = Math.round(20 * (1 + lvl * 0.3));
-      const dur = (2.2 + (lvl - 1) * 0.25).toFixed(1);
-      return {
-        val1: dmg,
-        diff1: nextDmg - dmg,
-        val2: `${dur}s`,
-        diff2: `+0.25s`
-      };
-    }
-  },
-  card: {
-    stat1Label: 'Rút Tiền Mỗi Giây',
-    stat2Label: 'Thưởng Bắt Đầu Wave',
-    milestones: {
-      2: 'Thẻ ATM Bạch Kim: Tự động rút tiền nhanh hơn',
-      3: 'Lãi suất ngầm Mafia: +25% tiền sinh ra',
-      4: 'Thẻ Đen Black Card: Nhân đôi lượng tiền',
-      5: 'Đế chế tài chính bố già vô tận'
-    },
-    getStats: (lvl) => {
-      const cashWave = 15 + (lvl - 1) * 5;
-      const nextCashWave = 15 + lvl * 5;
-      return {
-        val1: `+${lvl} $/s`,
-        diff1: `+1 $/s`,
-        val2: `+${cashWave} $`,
-        diff2: `+5 $`
-      };
-    }
-  },
-  barrier: {
-    stat1Label: 'Lực Cản Làm Chậm',
-    stat2Label: 'Sát Thương Gai Đâm',
-    milestones: {
-      2: 'Gai thép bọc điện làm choáng quái',
-      3: 'Hàng rào kép hai tầng gai kiên cố',
-      4: 'Dây kẽm gai quân sự chống tăng',
-      5: 'Pháo đài lũy thép bất khả xâm phạm'
-    },
-    getStats: (lvl) => {
-      const slow = Math.min(50, 20 + (lvl - 1) * 5);
-      const nextSlow = Math.min(50, 20 + lvl * 5);
-      const dmg = 8 + (lvl - 1) * 6;
-      const nextDmg = 8 + lvl * 6;
-      return {
-        val1: `-${slow}% SPD`,
-        diff1: `-${nextSlow - slow}%`,
-        val2: `${dmg} DMG`,
-        diff2: `+6`
-      };
-    }
-  }
-};
-
-const PERK_RARITIES = {
-  common: {
-    name: 'Phổ Thông',
-    color: '#38bdf8',
-    bgColor: 'rgba(14, 116, 144, 0.25)',
-    borderColor: '#06b6d4',
-    badge: 'Phổ Thông',
-    rate: 60
-  },
-  rare: {
-    name: 'Hiếm',
-    color: '#c084fc',
-    bgColor: 'rgba(88, 28, 135, 0.35)',
-    borderColor: '#a855f7',
-    badge: '★ Hiếm',
-    rate: 25
-  },
-  epic: {
-    name: 'Sử Thi',
-    color: '#fbbf24',
-    bgColor: 'rgba(120, 53, 15, 0.45)',
-    borderColor: '#f59e0b',
-    badge: '★★ Sử Thi',
-    rate: 11
-  },
-  legendary: {
-    name: 'Huyền Thoại',
-    color: '#ef4444',
-    bgColor: 'rgba(127, 29, 29, 0.55)',
-    borderColor: '#dc2626',
-    badge: '👑 HUYỀN THOẠI',
-    rate: 4
-  }
-};
-
-const ROGUELIKE_PERKS = [
-  // --- 1. PHỔ THÔNG (COMMON - 80% TỈ LỆ) ---
-  // Tăng 10% - 20% chỉ số gốc, cân bằng mượt mà
-  {
-    id: 'laser_boost_1',
-    gear: 'laser',
-    rarity: 'common',
-    title: "Laser Boost I (+18%)",
-    desc: 'Tăng +18% Sát thương chùm tia Mega Laser.',
-    icon: '★',
-    apply: (state) => { state.perkMultipliers.laserDmg += 0.18; }
-  },
-  {
-    id: 'firearm_rapid_1',
-    gear: 'firearm',
-    rarity: 'common',
-    title: "Firearm Rapid I (+16%)",
-    desc: 'Tăng +16% Tốc độ xả đạn liên thanh cho Súng Lục / Tiểu Liên.',
-    icon: '🔫',
-    apply: (state) => { state.perkMultipliers.firearmRate += 0.16; }
-  },
-  {
-    id: 'dagger_frenzy_1',
-    gear: 'dagger',
-    rarity: 'common',
-    title: "Dagger Slash I (+18%)",
-    desc: 'Dao găm tăng +18% Sát thương và tốc độ vung đâm.',
-    icon: '🗡️',
-    apply: (state) => { state.perkMultipliers.daggerDmg += 0.18; }
-  },
-  {
-    id: 'molotov_flame_1',
-    gear: 'molotov',
-    rarity: 'common',
-    title: "Molotov Flame I (+18%)",
-    desc: 'Chai xăng cháy lan tăng +18% Sát thương và bán kính thiêu đốt.',
-    icon: '🍾',
-    apply: (state) => { state.perkMultipliers.molotovDmg = (state.perkMultipliers.molotovDmg || 1) + 0.18; }
-  },
-  {
-    id: 'barrier_slow_1',
-    gear: 'barrier',
-    rarity: 'common',
-    title: "Spike Barrier I (+15%)",
-    desc: 'Thanh chắn làm chậm quái thêm +15% tốc độ di chuyển.',
-    icon: '🚧',
-    apply: (state) => { state.perkMultipliers.barrierSlow += 0.15; }
-  },
-  {
-    id: 'vest_reflect_1',
-    gear: 'vest',
-    rarity: 'common',
-    title: "Vest Plating I (+20%)",
-    desc: 'Áo giáp chống đạn phản lại thêm +20% Sát thương quái va chạm.',
-    icon: '🦺',
-    apply: (state) => { state.perkMultipliers.vestReflection += 0.20; }
-  },
-  {
-    id: 'vest_regen_1',
-    gear: 'vest',
-    rarity: 'common',
-    title: "Nano Armor Regen I (+1.5 HP/s)",
-    desc: 'Áo giáp kích hoạt nano sinh học tự hồi phục +1.5 HP mỗi giây.',
-    icon: '💖',
-    apply: (state) => { state.perkMultipliers.armorRegenHp = (state.perkMultipliers.armorRegenHp || 0) + 1.5; }
-  },
-  {
-    id: 'shield_regen_1',
-    gear: 'shield',
-    rarity: 'common',
-    title: "Shield Capacitor I (+2.0 Khiên/s)",
-    desc: 'Tụ điện lượng tử sạc khiên bạo động nhanh hơn +2.0 điểm/giây.',
-    icon: '🔋',
-    apply: (state) => { state.perkMultipliers.shieldRegenBonus = (state.perkMultipliers.shieldRegenBonus || 0) + 2.0; }
-  },
-  {
-    id: 'atm_crypto_1',
-    gear: 'card',
-    maxPicks: 1,
-    rarity: 'common',
-    title: "ATM Quick Cash I (+20% Tiền Rút [1/1])",
-    desc: 'Thẻ ATM tối ưu mạch thanh toán, tăng +20% tiền rút mỗi giây (Tối đa 1 lần duy nhất).',
-    icon: '💳',
-    apply: (state) => {
-      state.perkMultipliers.cardIncome = Math.max(state.perkMultipliers.cardIncome || 1, 1.2);
-    }
-  },
-  {
-    id: 'belt_ammo_supply_1',
-    gear: 'belt',
-    maxPicks: 1,
-    rarity: 'common',
-    title: "Ammo Belt Feed I (+15% ATK Kề [1/1])",
-    desc: 'Thắt lưng đạn tiếp thêm uy lực +15% sát thương cho mọi vũ khí kế bên.',
-    icon: '🎒',
-    apply: (state) => { state.perkMultipliers.beltBuffBonus = (state.perkMultipliers.beltBuffBonus || 0) + 0.15; }
-  },
-  {
-    id: 'bounty_cash_1',
-    gear: 'universal',
-    maxPicks: 99,
-    rarity: 'common',
-    title: "Bounty Cash (+15 $)",
-    desc: 'Lập tức nhận ngay 15 $ trong ván để Roll trang bị.',
-    icon: '$',
-    apply: (state) => { state.runCash += 15; }
-  },
-
-  // --- 2. HIẾM (RARE - 14% TỈ LỆ - DUY NHẤT 1 LẦN [1/1]) ---
-  {
-    id: 'laser_plasma_2',
-    gear: 'laser',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Mega Laser Plasma II (+35% [1/1])",
-    desc: 'Tia Laser cường hóa plasma tăng +35% Sát thương và mở rộng đường kính.',
-    icon: '★',
-    apply: (state) => { state.perkMultipliers.laserDmg += 0.35; }
-  },
-  {
-    id: 'firearm_heavy_2',
-    gear: 'firearm',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Heavy Magnum II (+35% [1/1])",
-    desc: 'Súng lục nã đạn công phá nặng tăng +35% Sát thương.',
-    icon: '🔫',
-    apply: (state) => { state.perkMultipliers.firearmDmg = (state.perkMultipliers.firearmDmg || 1) + 0.35; }
-  },
-  {
-    id: 'crit_precision_2',
-    gear: 'universal',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Mafia Critical Strike II (+15% Crit [1/1])",
-    desc: 'Tăng +15% Tỉ lệ đòn đánh chí mạng (Bạo kích gây x2.5 Sát thương).',
-    icon: '🎯',
-    apply: (state) => { state.perkMultipliers.allCrit += 0.15; }
-  },
-  {
-    id: 'molotov_inferno_2',
-    gear: 'molotov',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Molotov Inferno II (+35% [1/1])",
-    desc: 'Bom xăng tạo biển lửa thiêu đốt diện rộng và gây thêm +35% Sát thương.',
-    icon: '🍾',
-    apply: (state) => { state.perkMultipliers.molotovDmg += 0.35; }
-  },
-  {
-    id: 'shield_overcharge_2',
-    gear: 'shield',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Shield Overcharge II (+45 🛡️ [1/1])",
-    desc: 'Tăng +45 Khiên tối đa và nạp đầy 100% khiên căn cứ ngay lập tức.',
-    icon: '🛡️',
-    apply: (state) => {
-      state.maxShield += 45;
-      state.shield = state.maxShield;
-    }
-  },
-  {
-    id: 'vest_thorn_2',
-    gear: 'vest',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Titan Thorn Vest II (+35% Phản Đòn [1/1])",
-    desc: 'Áo giáp titan phản lại thêm +35% sát thương khi quái va chạm vào căn cứ.',
-    icon: '🦺',
-    apply: (state) => { state.perkMultipliers.vestReflection += 0.35; }
-  },
-  {
-    id: 'barrier_electric_2',
-    gear: 'barrier',
-    maxPicks: 1,
-    rarity: 'rare',
-    title: "Electric Barricade II (+25 DMG Sét [1/1])",
-    desc: 'Rào chắn bọc dây điện cao thế: quái đi qua chịu 25 DMG sét/giây và chậm +15%.',
-    icon: '★',
-    apply: (state) => {
-      state.perkMultipliers.barrierSlow += 0.15;
-      state.perkMultipliers.barrierThornDmg = (state.perkMultipliers.barrierThornDmg || 0) + 25;
-    }
-  },
-  {
-    id: 'atm_jackpot_2',
-    gear: 'card',
-    maxPicks: 1, // GIỚI HẠN 1/1 DUY NHẤT
-    rarity: 'rare',
-    title: "ATM Jackpot II (+100% Tiền Rút [1/1])",
-    desc: 'Thẻ ATM nhân đôi lượng tiền rút mỗi giây (+100%) và nhận ngay +25 $ (Tối đa 1 lần duy nhất).',
-    icon: '$',
-    apply: (state) => {
-      state.runCash += 25;
-      state.perkMultipliers.cardIncome = 2.0; // Đặt chuẩn x2, không cộng dồn cấp số nhân
-    }
-  },
-
-  // --- 3. SỬ THI (EPIC - 5% TỈ LỆ - DUY NHẤT 1 LẦN [1/1]) ---
-  {
-    id: 'firearm_multishot_3',
-    gear: 'firearm',
-    maxPicks: 1,
-    rarity: 'epic',
-    title: "Twin Barrels (Multishot +1 [1/1])",
-    desc: 'Súng lục bắn thêm 1 phát đạn song song quét diện rộng.',
-    icon: '💥',
-    apply: (state) => { state.perkMultipliers.firearmMultishot += 1; }
-  },
-  {
-    id: 'all_weapons_surge_3',
-    gear: 'universal',
-    maxPicks: 1,
-    rarity: 'epic',
-    title: "Arsenal Overdrive III (+45% [1/1])",
-    desc: 'Tăng +45% Sát thương cho TẤT CẢ mọi vũ khí và bẫy trong vali.',
-    icon: '🔥',
-    apply: (state) => {
-      state.perkMultipliers.laserDmg += 0.45;
-      state.perkMultipliers.daggerDmg += 0.45;
-      state.perkMultipliers.molotovDmg += 0.45;
-      state.perkMultipliers.firearmRate += 0.20;
-    }
-  },
-  {
-    id: 'deadly_assassin_3',
-    gear: 'universal',
-    maxPicks: 1,
-    rarity: 'epic',
-    title: "Deadly Assassin III (+25% Crit [1/1])",
-    desc: 'Tăng +25% Tỉ lệ Bạo kích & Sát thương Chí Mạng tăng vọt lên x3.0!',
-    icon: '🎯',
-    apply: (state) => { state.perkMultipliers.allCrit += 0.25; }
-  },
-  {
-    id: 'iron_fortress_3',
-    gear: 'defense',
-    maxPicks: 1,
-    rarity: 'epic',
-    title: "Iron Fortress III (+60 HP & +70 Khiên [1/1])",
-    desc: 'Pháo đài thép gia cố: +60 HP, +70 Khiên tối đa và nạp đầy sinh lực căn cứ!',
-    icon: '🏰',
-    apply: (state) => {
-      state.maxHp += 60;
-      state.hp = state.maxHp;
-      state.maxShield += 70;
-      state.shield = state.maxShield;
-    }
-  },
-  {
-    id: 'bounty_empire_3',
-    gear: 'card',
-    maxPicks: 1, // GIỚI HẠN 1/1 DUY NHẤT
-    rarity: 'epic',
-    title: "Đế Chế Mafia III (+40 $ & +20 $/Wave [1/1])",
-    desc: 'Lập tức nhận ngay +40 $ và mỗi khi hoàn thành wave được thưởng thêm +20 $ vĩnh viễn (Tối đa 1 lần).',
-    icon: '👑',
-    apply: (state) => {
-      state.runCash += 40;
-      state.perkMultipliers.cardWaveBonus = (state.perkMultipliers.cardWaveBonus || 0) + 20;
-    }
-  },
-
-  // --- 4. HUYỀN THOẠI (LEGENDARY - 1% SIÊU HIẾM - DUY NHẤT 1 LẦN [1/1]) ---
-  {
-    id: 'godfather_arsenal_4',
-    gear: 'universal',
-    maxPicks: 1,
-    rarity: 'legendary',
-    title: "👑 Kho Vũ Khí Bố Già (+80% [1/1])",
-    desc: 'Tăng cực mạnh (+80%) Sát thương toàn bộ trang bị & +30% Tốc đánh!',
-    icon: '👑',
-    apply: (state) => {
-      state.perkMultipliers.laserDmg += 0.80;
-      state.perkMultipliers.daggerDmg += 0.80;
-      state.perkMultipliers.molotovDmg += 0.80;
-      state.perkMultipliers.firearmRate += 0.30;
-    }
-  },
-  {
-    id: 'triple_barrels_4',
-    gear: 'firearm',
-    maxPicks: 1,
-    rarity: 'legendary',
-    title: "🔱 Đại Bác Ba Nòng (+2 Multishot [1/1])",
-    desc: 'Súng lục nã 3 viên đạn song song quét sạch mọi kẻ thù trên bản đồ!',
-    icon: '🔱',
-    apply: (state) => { state.perkMultipliers.firearmMultishot += 2; }
-  },
-  {
-    id: 'undying_aegis_4',
-    gear: 'defense',
-    maxPicks: 1,
-    rarity: 'legendary',
-    title: "🛡️ Hộ Thuẫn Bất Tử (Cực Phẩm [1/1])",
-    desc: 'Khiên +100, hồi phục 40% HP mỗi wave và giảm 25% sát thương quái!',
-    icon: '🛡️',
-    apply: (state) => {
-      state.maxShield += 100;
-      state.shield = state.maxShield;
-      state.maxHp += 40;
-      state.hp = state.maxHp;
-    }
-  }
-];
-
-
-function getPerkI18n(perk) {
-  if (!perk) return { title: '', desc: '', rarityBadge: '', rMeta: PERK_RARITIES.common };
-  const rMeta = PERK_RARITIES[perk.rarity] || PERK_RARITIES.common;
-  const title = typeof t === 'function' ? t('perk.' + perk.id + '.title', perk.title) : perk.title;
-  const desc = typeof t === 'function' ? t('perk.' + perk.id + '.desc', perk.desc) : perk.desc;
-  const rarityBadge = typeof t === 'function' ? t('perk.rarity_' + perk.rarity, rMeta.badge) : rMeta.badge;
-  return { title, desc, rarityBadge, rMeta };
-}
-
-// ==========================================
-// METAGAME PERSISTENCE (LOBBY & ARSENAL)
-// CHUẨN ĐÓNG GÓI PHÁT HÀNH WEB & YOUTUBE PLAYABLES
-// ==========================================
-class MetagameState {
-  constructor() {
-    this.RELEASE_VERSION = 'v1.0_factory_release';
-    const storedVer = localStorage.getItem('mafia_release_version');
-
-    // Tự động reset sạch về tài khoản người chơi mới cho lần đầu chạy bản phát hành này
-    if (storedVer !== this.RELEASE_VERSION) {
-      this.resetToFactoryRelease();
-      localStorage.setItem('mafia_release_version', this.RELEASE_VERSION);
-    } else {
-      this.loadFromStorage();
-    }
-
-    // Tích hợp YouTube Playables SDK Cloud Load (Tải dữ liệu đồng bộ theo Account YouTube)
-    this.initYouTubePlayables();
-  }
-
-  loadFromStorage() {
-    this.cash = parseInt(localStorage.getItem('mafia_cash') || '150', 10);
-    this.gems = parseInt(localStorage.getItem('mafia_gems') || '10', 10);
-    this.energy = parseInt(localStorage.getItem('mafia_energy') || '30', 10);
-    this.highScore = parseInt(localStorage.getItem('mafia_high_score') || '0', 10);
-    this.maxWave = parseInt(localStorage.getItem('mafia_max_wave') || '1', 10);
-    this.gameMode = localStorage.getItem('mafia_game_mode') || 'normal';
-
-    this.lastAdEnergyTime = parseInt(localStorage.getItem('mafia_last_ad_energy') || '0', 10);
-    this.lastAdGemTime = parseInt(localStorage.getItem('mafia_last_ad_gem') || '0', 10);
-    this.unlockedStage = parseInt(localStorage.getItem('mafia_unlocked_stage') || '1', 10);
-    this.selectedStage = parseInt(localStorage.getItem('mafia_selected_stage') || '1', 10);
-    this.seasonPoints = parseInt(localStorage.getItem('mafia_season_points') || '0', 10);
-    this.monsterKills = parseInt(localStorage.getItem('mafia_monster_kills') || '0', 10);
-    this.bossKills = parseInt(localStorage.getItem('mafia_boss_kills') || '0', 10);
-    this.claimedMilestones = JSON.parse(localStorage.getItem('mafia_claimed_milestones') || '[]');
-    this.claimedWeeklyRank = localStorage.getItem('mafia_claimed_weekly_rank') === 'true';
-    this.clearedStages = JSON.parse(localStorage.getItem('mafia_cleared_stages') || '[]');
-
-    // Chỉ 3 vũ khí cơ bản ban đầu: Dao Găm, Súng Lục, Bom Xăng
-    const defaultUnlocked = ['dagger', 'firearm', 'molotov'];
-    const savedUnlocked = JSON.parse(localStorage.getItem('mafia_unlocked_gears') || 'null');
-    this.unlockedGears = Array.isArray(savedUnlocked) && savedUnlocked.length > 0 ? savedUnlocked : [...defaultUnlocked];
-
-    const savedLoadout = JSON.parse(localStorage.getItem('mafia_loadout') || 'null');
-    if (Array.isArray(savedLoadout) && savedLoadout.length > 0) {
-      this.equippedLoadout = savedLoadout.filter(t => this.unlockedGears.includes(t));
-      if (this.equippedLoadout.length === 0) this.equippedLoadout = ['dagger', 'firearm', 'molotov'];
-    } else {
-      this.equippedLoadout = this.unlockedGears.slice(0, this.getMaxLoadoutSlots());
-    }
-
-    this.materials = JSON.parse(localStorage.getItem('mafia_materials') || '{}');
-    this.weaponLevels = JSON.parse(localStorage.getItem('mafia_weapon_lvls') || '{}');
-    Object.keys(ADMIN_GEAR_CONFIG).forEach(k => {
-      if (this.materials[k] === undefined) this.materials[k] = 0;
-      if (this.weaponLevels[k] === undefined) this.weaponLevels[k] = 1;
-    });
-
-    this.unlockedBossTraits = JSON.parse(localStorage.getItem('mafia_unlocked_bosses') || '[]');
-  }
-
-  // ĐÓNG GÓI PHÁT HÀNH: Đưa toàn bộ dữ liệu người chơi về trạng thái ban đầu sạch 100%
-  resetToFactoryRelease() {
-    const keysToRemove = [
-      'mafia_cash', 'mafia_gems', 'mafia_energy', 'mafia_high_score', 'mafia_max_wave',
-      'mafia_game_mode', 'mafia_last_ad_energy', 'mafia_last_ad_gem',
-      'mafia_unlocked_stage', 'mafia_selected_stage', 'mafia_season_points',
-      'mafia_monster_kills', 'mafia_boss_kills', 'mafia_claimed_milestones',
-      'mafia_claimed_weekly_rank', 'mafia_materials', 'mafia_weapon_lvls',
-      'mafia_unlocked_bosses', 'mafia_unlocked_gears', 'mafia_loadout',
-      'mafia_cleared_stages', 'mafia_battle_save', 'mafia_is_factory_packaged'
-    ];
-    keysToRemove.forEach(k => {
-      try { localStorage.removeItem(k); } catch(e) {}
-    });
-
-    this.cash = 150; // Vàng Mafia khởi đầu
-    this.gems = 10;  // Kim cương khởi đầu
-    this.energy = 30; // Năng lượng khởi đầu
-    this.highScore = 0;
-    this.maxWave = 1;
-    this.gameMode = 'normal';
-    this.unlockedStage = 1; // Chỉ mở Màn 1! Màn 2..5 bị khóa
-    this.selectedStage = 1;
-    this.seasonPoints = 0;
-    this.monsterKills = 0;
-    this.bossKills = 0;
-    this.claimedMilestones = [];
-    this.claimedWeeklyRank = false;
-    this.clearedStages = [];
-
-    // Chỉ mở 3 vũ khí cơ bản ban đầu: Dao Găm, Súng Lục, Bom Xăng
-    this.unlockedGears = ['dagger', 'firearm', 'molotov'];
-    this.equippedLoadout = ['dagger', 'firearm', 'molotov'];
-
-    this.materials = {};
-    this.weaponLevels = {};
-    Object.keys(ADMIN_GEAR_CONFIG).forEach(k => {
-      this.materials[k] = 0;
-      this.weaponLevels[k] = 1;
-    });
-
-    this.unlockedBossTraits = [];
-
-    this.save();
-    return true;
-  }
-
-  // TÍCH HỢP YOUTUBE PLAYABLES SDK
-  initYouTubePlayables() {
-    if (typeof window === 'undefined' || !window.ytgame) return;
-
-    // 1. Tải tiến trình đã lưu trên tài khoản YouTube (Cloud Save)
-    if (window.ytgame.game && typeof window.ytgame.game.loadData === 'function') {
-      window.ytgame.game.loadData().then(cloudData => {
-        if (cloudData) {
-          try {
-            const parsed = typeof cloudData === 'string' ? JSON.parse(cloudData) : cloudData;
-            if (parsed && parsed.cash !== undefined) {
-              this.cash = parsed.cash;
-              this.gems = parsed.gems !== undefined ? parsed.gems : this.gems;
-              this.highScore = parsed.highScore || this.highScore;
-              this.maxWave = parsed.maxWave || this.maxWave;
-              this.unlockedStage = parsed.unlockedStage || this.unlockedStage;
-              this.selectedStage = parsed.selectedStage || this.selectedStage;
-              this.monsterKills = parsed.monsterKills || this.monsterKills;
-              this.bossKills = parsed.bossKills || this.bossKills;
-              this.claimedMilestones = parsed.claimedMilestones || this.claimedMilestones;
-              this.clearedStages = parsed.clearedStages || this.clearedStages;
-              this.unlockedGears = parsed.unlockedGears || this.unlockedGears;
-              this.equippedLoadout = parsed.equippedLoadout || this.equippedLoadout;
-              this.materials = parsed.materials || this.materials;
-              this.weaponLevels = parsed.weaponLevels || this.weaponLevels;
-              this.unlockedBossTraits = parsed.unlockedBossTraits || this.unlockedBossTraits;
-              this.save();
-              if (window.gameApp && typeof window.gameApp.renderLobby === 'function') {
-                window.gameApp.renderLobby();
-                if (window.gameApp.renderLobbyArsenal) window.gameApp.renderLobbyArsenal();
-              }
-            }
-          } catch(e) {}
-        }
-      }).catch(() => {});
-    }
-
-    // 2. Lắng nghe thay đổi âm thanh từ giao diện YouTube
-    if (window.ytgame.system && typeof window.ytgame.system.onAudioEnabledChange === 'function') {
-      window.ytgame.system.onAudioEnabledChange(isEnabled => {
-        sfx.enabled = isEnabled;
-        const sndImg = document.getElementById('img-sound-icon');
-        if (sndImg) sndImg.src = sfx.enabled ? 'assets/icons/sound_on.png' : 'assets/icons/sound_off.png';
-      });
-    }
-
-    // 3. Tạm dừng khi chuyển tab / ẩn màn hình YouTube
-    if (window.ytgame.system && typeof window.ytgame.system.onPause === 'function') {
-      window.ytgame.system.onPause(() => {
-        if (window.gameApp && window.gameApp.battle && window.gameApp.battle.state) {
-          window.gameApp.battle.state.isPaused = true;
-        }
-      });
-    }
-    if (window.ytgame.system && typeof window.ytgame.system.onResume === 'function') {
-      window.ytgame.system.onResume(() => {
-        const pauseModal = document.getElementById('modal-battle-pause');
-        if (window.gameApp && window.gameApp.battle && window.gameApp.battle.state && (!pauseModal || pauseModal.classList.contains('hidden'))) {
-          window.gameApp.battle.state.isPaused = false;
-        }
-      });
-    }
-  }
-
-  // DANH MỤC THỨ TỰ 18 VŨ KHÍ ĐỂ NÉN CHỈ MỤC SIÊU GỌN
-  static get GEAR_KEYS() {
-    return [
-      'dagger', 'firearm', 'molotov', 'bow', 'barrier', 'vest', 'shield', 'laser',
-      'belt', 'card', 'flamethrower', 'cryo_grenade', 'landmine', 'drone', 'scope',
-      'tesla', 'mortar', 'speed_loader'
-    ];
-  }
-
-  // XUẤT MÃ LƯU TOÀN BỘ TIẾN TRÌNH (LƯU 100% DỮ LIỆU NHƯNG ĐƯỢC NÉN CHỈ MỤC CỰC GỌN ~150 KÝ TỰ)
-  generateSaveCode() {
-    const keys = MetagameState.GEAR_KEYS;
-    const uIdx = (this.unlockedGears || []).map(g => keys.indexOf(g)).filter(i => i >= 0);
-    const lIdx = (this.equippedLoadout || []).map(g => keys.indexOf(g)).filter(i => i >= 0);
-
-    const lvls = {};
-    Object.keys(this.weaponLevels || {}).forEach(k => {
-      const idx = keys.indexOf(k);
-      if (idx >= 0 && this.weaponLevels[k] > 1) lvls[idx] = this.weaponLevels[k];
-    });
-
-    const mats = {};
-    Object.keys(this.materials || {}).forEach(k => {
-      const idx = keys.indexOf(k);
-      if (idx >= 0 && this.materials[k] > 0) mats[idx] = this.materials[k];
-    });
-
-    // Mảng nén chứa TOÀN BỘ 100% dữ liệu game người chơi:
-    // 0: cash, 1: gems, 2: energy, 3: highScore, 4: maxWave, 5: unlockedStage, 6: selectedStage,
-    // 7: seasonPoints, 8: monsterKills, 9: bossKills, 10: claimedMilestones, 11: clearedStages,
-    // 12: unlockedBossTraits, 13: uIdx, 14: lIdx, 15: lvls, 16: mats
-    const packed = [
-      this.cash,
-      this.gems,
-      this.energy,
-      this.highScore,
-      this.maxWave,
-      this.unlockedStage,
-      this.selectedStage,
-      this.seasonPoints,
-      this.monsterKills,
-      this.bossKills,
-      this.claimedMilestones || [],
-      this.clearedStages || [],
-      this.unlockedBossTraits || [],
-      uIdx,
-      lIdx,
-      lvls,
-      mats
-    ];
-
-    try {
-      const jsonStr = JSON.stringify(packed);
-      let b64 = '';
-      if (typeof btoa === 'function') {
-        b64 = btoa(encodeURIComponent(jsonStr).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)));
-      } else if (typeof Buffer !== 'undefined') {
-        b64 = Buffer.from(jsonStr, 'utf8').toString('base64');
-      }
-      return 'DS_' + b64.replace(/=+$/, '');
-    } catch (e) {
-      return '';
-    }
-  }
-
-  // NẠP TOÀN BỘ TIẾN TRÌNH TỪ MÃ LƯU (100% KHÔI PHỤC TOÀN DIỆN MỌI DỮ LIỆU)
-  loadFromSaveCode(codeStr) {
-    if (!codeStr || typeof codeStr !== 'string') return { success: false, msg: typeof t === 'function' ? t('toast.save_invalid', 'Invalid save code!') : 'Invalid save code!' };
-    let clean = codeStr.trim();
-    if (clean.startsWith('DS_')) clean = clean.substring(3);
-    else if (clean.startsWith('DESERT_')) clean = clean.substring(7);
-
-    while (clean.length % 4 !== 0) {
-      clean += '=';
-    }
-
-    try {
-      let jsonStr = '';
-      if (typeof atob === 'function') {
-        jsonStr = decodeURIComponent(atob(clean).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-      } else if (typeof Buffer !== 'undefined') {
-        jsonStr = Buffer.from(clean, 'base64').toString('utf8');
-      }
-      const d = JSON.parse(jsonStr);
-      if (!d) return { success: false, msg: typeof t === 'function' ? t('toast.save_corrupt', 'Save data corrupted!') : 'Save data corrupted!' };
-
-      const keys = MetagameState.GEAR_KEYS;
-
-      // Định dạng mảng nén toàn bộ dữ liệu [0..16]
-      if (Array.isArray(d)) {
-        this.cash = parseInt(d[0], 10) || 0;
-        this.gems = parseInt(d[1], 10) || 0;
-        this.energy = Math.min(30, parseInt(d[2], 10) || 30);
-        this.highScore = parseInt(d[3], 10) || 0;
-        this.maxWave = parseInt(d[4], 10) || 1;
-        this.unlockedStage = Math.max(1, Math.min(5, parseInt(d[5], 10) || 1));
-        this.selectedStage = Math.max(1, Math.min(this.unlockedStage, parseInt(d[6], 10) || 1));
-        this.seasonPoints = parseInt(d[7], 10) || 0;
-        this.monsterKills = parseInt(d[8], 10) || 0;
-        this.bossKills = parseInt(d[9], 10) || 0;
-        this.claimedMilestones = Array.isArray(d[10]) ? d[10] : [];
-        this.clearedStages = Array.isArray(d[11]) ? d[11] : [];
-        this.unlockedBossTraits = Array.isArray(d[12]) ? d[12] : [];
-
-        // Khôi phục vũ khí mở khóa
-        const uIdxList = Array.isArray(d[13]) ? d[13] : [0, 1, 2];
-        const restoredGears = uIdxList.map(i => keys[i]).filter(Boolean);
-        this.unlockedGears = restoredGears.length > 0 ? restoredGears : ['dagger', 'firearm', 'molotov'];
-
-        // Khôi phục bộ trang bị ra trận
-        const lIdxList = Array.isArray(d[14]) ? d[14] : [0, 1, 2];
-        const restoredLoadout = lIdxList.map(i => keys[i]).filter(g => this.unlockedGears.includes(g));
-        this.equippedLoadout = restoredLoadout.length > 0 ? restoredLoadout : this.unlockedGears.slice(0, this.getMaxLoadoutSlots());
-
-        // Khôi phục cấp độ 18 vũ khí
-        this.weaponLevels = {};
-        Object.keys(ADMIN_GEAR_CONFIG).forEach(k => { this.weaponLevels[k] = 1; });
-        const rawLvls = d[15] || {};
-        Object.keys(rawLvls).forEach(idx => {
-          const k = keys[idx];
-          if (k && this.weaponLevels[k] !== undefined) {
-            this.weaponLevels[k] = Math.max(1, Math.min(10, parseInt(rawLvls[idx], 10) || 1));
-          }
-        });
-
-        // Khôi phục mảnh nguyên liệu 18 vũ khí
-        this.materials = {};
-        Object.keys(ADMIN_GEAR_CONFIG).forEach(k => { this.materials[k] = 0; });
-        const rawMats = d[16] || {};
-        Object.keys(rawMats).forEach(idx => {
-          const k = keys[idx];
-          if (k && this.materials[k] !== undefined) {
-            this.materials[k] = Math.max(0, parseInt(rawMats[idx], 10) || 0);
-          }
-        });
-      } else {
-        // Hỗ trợ backward compatible với object dictionary
-        this.cash = parseInt(d.c !== undefined ? d.c : d.cash, 10) || 0;
-        this.gems = parseInt(d.g !== undefined ? d.g : d.gems, 10) || 0;
-        this.unlockedStage = Math.max(1, Math.min(5, parseInt(d.s !== undefined ? d.s : d.unlockedStage, 10) || 1));
-        this.selectedStage = this.unlockedStage;
-        this.maxWave = parseInt(d.w !== undefined ? d.w : d.maxWave, 10) || 1;
-        this.highScore = parseInt(d.h !== undefined ? d.h : d.highScore, 10) || 0;
-        this.unlockedGears = Array.isArray(d.u || d.unlockedGears) ? (d.u || d.unlockedGears) : ['dagger', 'firearm', 'molotov'];
-        this.equippedLoadout = this.unlockedGears.slice(0, this.getMaxLoadoutSlots());
-      }
-
-      this.save();
-      return { success: true, msg: typeof t === 'function' ? t('toast.save_loaded', 'Progress loaded successfully!') : 'Progress loaded successfully!' };
-    } catch (err) {
-      return { success: false, msg: typeof t === 'function' ? t('toast.save_decode_fail', 'Failed to decode save code!') : 'Failed to decode save code!' };
-    }
-  }
-
-  getMaxLoadoutSlots() {
-    let slots = 5;
-    if (this.maxWave >= 5) slots = 6;
-    if (this.maxWave >= 15) slots = 7;
-    return slots;
-  }
-
-  isGearUnlocked(typeId) {
-    return this.unlockedGears.includes(typeId);
-  }
-
-  unlockGear(typeId) {
-    if (!this.unlockedGears.includes(typeId)) {
-      this.unlockedGears.push(typeId);
-      // Tự động mang vào nếu bộ trang bị chưa đầy
-      if (this.equippedLoadout.length < this.getMaxLoadoutSlots()) {
-        this.equippedLoadout.push(typeId);
-      }
-      this.save();
-      return true;
-    }
-    return false;
-  }
-
-  toggleLoadoutGear(typeId) {
-    const gName = GEAR_TYPES[typeId]?.name || typeId;
-    if (!this.isGearUnlocked(typeId)) {
-      const msg = typeof t === 'function' ? t('toast.not_unlocked', 'Trang bị này chưa mở khóa! Hãy mở hòm gacha để sở hữu.') : 'Trang bị này chưa mở khóa! Hãy mở hòm gacha để sở hữu.';
-      return { success: false, msg };
-    }
-    
-    const idx = this.equippedLoadout.indexOf(typeId);
-    if (idx !== -1) {
-      if (this.equippedLoadout.length <= 1) {
-        const msg = typeof t === 'function' ? t('toast.keep_at_least_one', 'Cần giữ lại ít nhất 1 trang bị để mang vào trận!') : 'Cần giữ lại ít nhất 1 trang bị để mang vào trận!';
-        return { success: false, msg };
-      }
-      this.equippedLoadout.splice(idx, 1);
-      this.save();
-      const msg = typeof t === 'function' ? t('toast.unequipped_gear', `Đã tháo ${gName} khỏi Bộ Trang Bị.`, { name: gName }) : `Đã tháo ${gName} khỏi Bộ Trang Bị.`;
-      return { success: true, action: 'removed', msg };
-    } else {
-      const maxSlots = this.getMaxLoadoutSlots();
-      if (this.equippedLoadout.length >= maxSlots) {
-        const msg = typeof t === 'function' ? t('toast.loadout_full', `Bộ trang bị đã đầy (Tối đa ${maxSlots} món)! Hãy tháo bớt một món trước.`, { max: maxSlots }) : `Bộ trang bị đã đầy (Tối đa ${maxSlots} món)! Hãy tháo bớt một món trước.`;
-        return { success: false, msg };
-      }
-      this.equippedLoadout.push(typeId);
-      this.save();
-      const msg = typeof t === 'function' ? t('toast.equipped_gear', `Đã trang bị ${gName} vào Bộ Trang Bị ra trận!`, { name: gName }) : `Đã trang bị ${gName} vào Bộ Trang Bị ra trận!`;
-      return { success: true, action: 'added', msg };
-    }
-  }
-
-  unlockBossTrait(bossId) {
-    if (!this.unlockedBossTraits.includes(bossId)) {
-      this.unlockedBossTraits.push(bossId);
-      this.save();
-      return true;
-    }
-    return false;
-  }
-
-  save() {
-    localStorage.setItem('mafia_cash', this.cash);
-    localStorage.setItem('mafia_gems', this.gems);
-    localStorage.setItem('mafia_energy', this.energy);
-    localStorage.setItem('mafia_high_score', this.highScore);
-    localStorage.setItem('mafia_max_wave', this.maxWave);
-    localStorage.setItem('mafia_game_mode', this.gameMode);
-    localStorage.setItem('mafia_unlocked_stage', this.unlockedStage);
-    localStorage.setItem('mafia_selected_stage', this.selectedStage);
-    localStorage.setItem('mafia_season_points', this.seasonPoints);
-    localStorage.setItem('mafia_monster_kills', this.monsterKills);
-    localStorage.setItem('mafia_boss_kills', this.bossKills);
-    localStorage.setItem('mafia_claimed_milestones', JSON.stringify(this.claimedMilestones));
-    localStorage.setItem('mafia_claimed_weekly_rank', this.claimedWeeklyRank);
-    localStorage.setItem('mafia_cleared_stages', JSON.stringify(this.clearedStages || []));
-    localStorage.setItem('mafia_materials', JSON.stringify(this.materials));
-    localStorage.setItem('mafia_weapon_lvls', JSON.stringify(this.weaponLevels));
-    localStorage.setItem('mafia_unlocked_bosses', JSON.stringify(this.unlockedBossTraits));
-    localStorage.setItem('mafia_unlocked_gears', JSON.stringify(this.unlockedGears));
-    localStorage.setItem('mafia_loadout', JSON.stringify(this.equippedLoadout));
-
-    // YouTube Playables SDK Cloud Save (Lưu đồng bộ vào tài khoản YouTube của người chơi)
-    if (typeof window !== 'undefined' && window.ytgame && window.ytgame.game && typeof window.ytgame.game.saveData === 'function') {
-      try {
-        const payload = JSON.stringify({
-          cash: this.cash,
-          gems: this.gems,
-          energy: this.energy,
-          highScore: this.highScore,
-          maxWave: this.maxWave,
-          unlockedStage: this.unlockedStage,
-          selectedStage: this.selectedStage,
-          seasonPoints: this.seasonPoints,
-          monsterKills: this.monsterKills,
-          bossKills: this.bossKills,
-          claimedMilestones: this.claimedMilestones,
-          clearedStages: this.clearedStages || [],
-          unlockedGears: this.unlockedGears,
-          equippedLoadout: this.equippedLoadout,
-          materials: this.materials,
-          weaponLevels: this.weaponLevels,
-          unlockedBossTraits: this.unlockedBossTraits
-        });
-        window.ytgame.game.saveData(payload).catch(() => {});
-      } catch (err) {}
-    }
-  }
-
-  // YÊU CẦU 5: 10 DẠNG TIẾN HÓA (LV 1 -> LV 10) & BẢNG NGUYÊN LIỆU + TIỀN
-  getUpgradeCost(curLvl) {
-    const costs = [
-      { lvl: 1, frags: 15, cash: 200 },
-      { lvl: 2, frags: 30, cash: 500 },
-      { lvl: 3, frags: 50, cash: 1000 },
-      { lvl: 4, frags: 80, cash: 2000 },
-      { lvl: 5, frags: 120, cash: 3500 },
-      { lvl: 6, frags: 170, cash: 5500 },
-      { lvl: 7, frags: 240, cash: 8500 },
-      { lvl: 8, frags: 350, cash: 13000 },
-      { lvl: 9, frags: 500, cash: 20000 }
-    ];
-    return costs[curLvl - 1] || { lvl: curLvl, frags: 9999, cash: 99999 };
-  }
-
-  upgradeWeapon(typeId) {
-    const curLvl = this.weaponLevels[typeId] || 1;
-    if (curLvl >= 10) return false; // Cực hạn Lv10
-
-    const cost = this.getUpgradeCost(curLvl);
-    if ((this.materials[typeId] || 0) >= cost.frags && this.cash >= cost.cash) {
-      this.materials[typeId] -= cost.frags;
-      this.cash -= cost.cash;
-      this.weaponLevels[typeId] = curLvl + 1;
-      this.save();
-      sfx.victory();
-      return true;
-    }
-    return false;
-  }
-}
-
-// ==========================================
-// IN-RUN STATE
-// ==========================================
-
-
-function areItemsAdjacent(a, b) {
-  if (!a || !b) return false;
-  const w1 = a.w || 1, h1 = a.h || 1;
-  const w2 = b.w || 1, h2 = b.h || 1;
-  const rowDist = Math.max(0, Math.max(a.r - (b.r + h2 - 1), b.r - (a.r + h1 - 1)));
-  const colDist = Math.max(0, Math.max(a.c - (b.c + w2 - 1), b.c - (a.c + w1 - 1)));
-  return rowDist <= 1 && colDist <= 1;
-}
-
-class InRunState {
-  constructor(meta) {
-    this.meta = meta;
-    this.wave = 1;
-    this.currentScore = 0;
-    this.speed = 1;
-    this.runCash = 30;
-    this.refreshCost = 5;
-
-    this.maxHp = 100;
-    this.hp = 100;
-    this.maxShield = 100;
-    this.shield = 100;
-
-    // IN-WAVE EXP & LEVEL UP SYSTEM (ẢNH 3 & 4)
-    this.inWaveLevel = 1;
-    this.inWaveExp = 0;
-    this.expToNextLevel = 60;
-    this.perks = [];
-    this.perkMultipliers = {
-      laserDmg: 1,
-      firearmRate: 1,
-      firearmDmg: 1,
-      firearmMultishot: 0,
-      allCrit: 0,
-      daggerDmg: 1,
-      molotovDmg: 1,
-      barrierSlow: 0,
-      barrierThornDmg: 0,
-      vestReflection: 1,
-      armorRegenHp: 0,
-      shieldRegenBonus: 0,
-      cardIncome: 1,
-      beltBuffBonus: 0,
-      beltRateBonus: 0
-    };
-
-    this.isPaused = false;
-    this.isGameOver = false;
-    this.reviveUsed = false;
-
-    // 7x7 Grid: rows 0..6, cols 0..6 (49 cells)
-    // EXACT CENTER 3x3: Rows 2..4, Cols 2..4 (Mặc định ở giữa)
-    this.gridUnlocked = new Array(49).fill(false);
-    for (let r = 2; r <= 4; r++) {
-      for (let c = 2; c <= 4; c++) {
-        this.gridUnlocked[r * 7 + c] = true;
-      }
-    }
-
-    // Weapons deployed inside backpack suitcase
-    this.backpackItems = [];
-
-    // 5-SLOT STASH BENCH (YÊU CẦU 3: Ô 1 Free, Ô 2 25$, Ô 3 15 Gems, Ô 4 1-QC, Ô 5 2-QC)
-    this.stashSlots = [null, null, null, null, null];
-    this.stashUnlocked = [true, false, false, false, false]; // Slot 0 miễn phí
-    this.stashAdWatched = [0, 0, 0, 0, 0];
-    this.unlockedSpeedX3 = false;
-    this.unlockedSpeedX5 = false;
-
-    // 3-ITEM SHOP SLOTS (Chuẩn Idle Mafia)
-    this.shopSlots = [null, null, null];
-    this.refreshCost = 10;
-    this.hardcoreMode = (meta && meta.gameMode === 'hardcore');
-
-    // Initial Starter: Lấy vũ khí đầu tiên trong Bộ Trang Bị (Loadout) tại trung tâm 3x3 (r:3, c:3)
-    let starterType = 'dagger';
-    if (this.meta && this.meta.equippedLoadout && this.meta.equippedLoadout.length > 0) {
-      const wFound = this.meta.equippedLoadout.find(t => ADMIN_GEAR_CONFIG[t]?.category === 'weapon');
-      starterType = wFound || this.meta.equippedLoadout[0];
-    }
-    const starterGInfo = GEAR_TYPES[starterType] || { w: 1, h: 1 };
-    this.backpackItems.push({
-      uid: 'bp_' + Math.random().toString(36).substr(2, 9),
-      type: starterType,
-      tier: 1,
-      r: 3,
-      c: 3,
-      w: starterGInfo.w || 1,
-      h: starterGInfo.h || 1,
-      lastShotTime: 0
-    });
-
-    // Initial Roll (3 items ready in shop)
-    this.rollShop(false);
-    this.recalculateStats();
-  }
-
-  // ĐỒNG BỘ CHỈ SỐ MÁU & KHIÊN CĂN CỨ TỪ TRANG BỊ GIÁP (VEST, SHIELD)
-  recalculateStats() {
-    let bonusShield = 0;
-    let bonusHp = 0;
-    this.backpackItems.forEach(item => {
-      const cfg = ADMIN_GEAR_CONFIG[item.type];
-      if (!cfg) return;
-      const tier = item.tier || 1;
-      const lvl = (this.meta && this.meta.weaponLevels && this.meta.weaponLevels[item.type]) || 1;
-      const tierMult = 1 + (tier - 1) * 0.45;
-      const lvlMult = 1 + (lvl - 1) * 0.12;
-      if (cfg.shieldBonus) {
-        bonusShield += cfg.shieldBonus * tierMult * lvlMult;
-      }
-      if (cfg.hpBonus) {
-        bonusHp += cfg.hpBonus * tierMult * lvlMult;
-      }
-    });
-
-    const baseShield = 100;
-    const baseHp = 100;
-    const oldMaxShield = this.maxShield;
-    this.maxShield = Math.round(baseShield + bonusShield);
-    this.maxHp = Math.round(baseHp + bonusHp);
-
-    if (this.maxShield > oldMaxShield) {
-      this.shield = Math.min(this.maxShield, this.shield + (this.maxShield - oldMaxShield));
-    } else if (this.shield > this.maxShield) {
-      this.shield = this.maxShield;
-    }
-    if (this.hp > this.maxHp) {
-      this.hp = this.maxHp;
-    }
-  }
-
-  // TÍNH GIÁ BÁN THEO BẬC TIER: Tier 1: basePrice, Tier 2: +1$, Tier 3: +2$, Tier 4: +3$...
-  calculateSellPrice(item) {
-    if (!item) return 0;
-    // ĐỒNG GIÁ BÁN 2$ CHO MỌI TRANG BỊ & MẢNH ĐẤT (CHỐNG LẠM PHÁT)
-    return 2;
-  }
-
-  // DỜI VÙNG VALI (3x3 TRÁI, PHẢI, LÊN, XUỐNG - YÊU CẦU 5)
-  shiftSuitcase(dRow, dCol) {
-    // 1. Kiểm tra toàn bộ ô đã mở có nằm trong phạm vi 0..6 khi dời không
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        if (this.gridUnlocked[r * 7 + c]) {
-          const nr = r + dRow;
-          const nc = c + dCol;
-          if (nr < 0 || nr >= 7 || nc < 0 || nc >= 7) {
-            return false;
-          }
-        }
-      }
-    }
-
-    // 2. Kiểm tra toàn bộ trang bị có nằm trong 0..6 khi dời không
-    for (const it of this.backpackItems) {
-      const gDef = GEAR_TYPES[it.type];
-      const w = gDef ? gDef.w : (it.w || 1);
-      const h = gDef ? gDef.h : (it.h || 1);
-      const nr = it.r + dRow;
-      const nc = it.c + dCol;
-      if (nr < 0 || nr + h > 7 || nc < 0 || nc + w > 7) {
-        return false;
-      }
-    }
-
-    // 3. Thực hiện dời mảng ô đã mở
-    const newGrid = new Array(49).fill(false);
-    for (let r = 0; r < 7; r++) {
-      for (let c = 0; c < 7; c++) {
-        if (this.gridUnlocked[r * 7 + c]) {
-          newGrid[(r + dRow) * 7 + (c + dCol)] = true;
-        }
-      }
-    }
-    this.gridUnlocked = newGrid;
-
-    // 4. Dời vị trí toàn bộ trang bị
-    this.backpackItems.forEach(it => {
-      it.r += dRow;
-      it.c += dCol;
-    });
-
-    return true;
-  }
-
-  unlockStashSlot(slotIdx) {
-    if (this.stashUnlocked[slotIdx]) return false;
-    const cost = this.stashUnlockCosts[slotIdx] || 10;
-    if (this.runCash < cost) return false;
-    this.runCash -= cost;
-    this.stashUnlocked[slotIdx] = true;
-    return true;
-  }
-
-
-  
-  getBackpackSynergies() {
-    const items = this.backpackItems || [];
-    const activeSynergies = [];
-    const activeItemUids = new Set();
-    const synergyStats = {
-      ammoChainWeapons: new Map(),
-      deadlyFocusWeapons: new Map(),
-      hyperReloadWeapons: new Map(),
-      droneLinkWeapons: new Map(),
-      aegisFortress: false,
-      infernoFirestorm: false,
-      superconductor: false,
-      perimeterTrap: false
-    };
-
-    const isWeapon = (it) => {
-      const cfg = ADMIN_GEAR_CONFIG[it.type];
-      return cfg && cfg.category === 'weapon';
-    };
-
-    // 1. Ammo Chain (Belt + Weapon)
-    const belts = items.filter(it => it.type === 'belt');
-    const weapons = items.filter(isWeapon);
-    let ammoChainPairs = [];
-    belts.forEach(belt => {
-      weapons.forEach(w => {
-        if (areItemsAdjacent(belt, w)) {
-          ammoChainPairs.push({ belt, weapon: w });
-          activeItemUids.add(belt.uid);
-          activeItemUids.add(w.uid);
-          const cur = synergyStats.ammoChainWeapons.get(w.uid) || 0;
-          synergyStats.ammoChainWeapons.set(w.uid, cur + 1);
-        }
-      });
-    });
-    if (ammoChainPairs.length > 0) {
-      const weaponNames = [...new Set(ammoChainPairs.map(p => typeof t === 'function' ? t('gear.' + p.weapon.type + '.name', GEAR_TYPES[p.weapon.type]?.name || p.weapon.type) : (GEAR_TYPES[p.weapon.type]?.name || p.weapon.type)))];
-      activeSynergies.push({
-        id: 'ammo_chain',
-        icon: '💥',
-        nameKey: 'synergy.ammo_chain.name',
-        descKey: 'synergy.ammo_chain.desc',
-        count: ammoChainPairs.length,
-        targets: weaponNames
-      });
-    }
-
-    // 2. Deadly Focus (Scope + Bow / Guns / Laser)
-    const scopes = items.filter(it => it.type === 'scope');
-    const rangedGears = items.filter(it => it.type === 'bow' || it.type === 'firearm' || it.type === 'laser');
-    let scopePairs = [];
-    scopes.forEach(scope => {
-      rangedGears.forEach(w => {
-        if (areItemsAdjacent(scope, w)) {
-          scopePairs.push({ scope, weapon: w });
-          activeItemUids.add(scope.uid);
-          activeItemUids.add(w.uid);
-          const cur = synergyStats.deadlyFocusWeapons.get(w.uid) || 0;
-          synergyStats.deadlyFocusWeapons.set(w.uid, cur + 1);
-        }
-      });
-    });
-    if (scopePairs.length > 0) {
-      const targetNames = [...new Set(scopePairs.map(p => typeof t === 'function' ? t('gear.' + p.weapon.type + '.name', GEAR_TYPES[p.weapon.type]?.name || p.weapon.type) : (GEAR_TYPES[p.weapon.type]?.name || p.weapon.type)))];
-      activeSynergies.push({
-        id: 'deadly_focus',
-        icon: '🎯',
-        nameKey: 'synergy.deadly_focus.name',
-        descKey: 'synergy.deadly_focus.desc',
-        count: scopePairs.length,
-        targets: targetNames
-      });
-    }
-
-    // 3. Hyper Reload (Speed Loader + Weapon)
-    const speedLoaders = items.filter(it => it.type === 'speed_loader');
-    let speedPairs = [];
-    speedLoaders.forEach(loader => {
-      weapons.forEach(w => {
-        if (areItemsAdjacent(loader, w)) {
-          speedPairs.push({ loader, weapon: w });
-          activeItemUids.add(loader.uid);
-          activeItemUids.add(w.uid);
-          const cur = synergyStats.hyperReloadWeapons.get(w.uid) || 0;
-          synergyStats.hyperReloadWeapons.set(w.uid, cur + 1);
-        }
-      });
-    });
-    if (speedPairs.length > 0) {
-      const targetNames = [...new Set(speedPairs.map(p => typeof t === 'function' ? t('gear.' + p.weapon.type + '.name', GEAR_TYPES[p.weapon.type]?.name || p.weapon.type) : (GEAR_TYPES[p.weapon.type]?.name || p.weapon.type)))];
-      activeSynergies.push({
-        id: 'hyper_reload',
-        icon: '⚡',
-        nameKey: 'synergy.hyper_reload.name',
-        descKey: 'synergy.hyper_reload.desc',
-        count: speedPairs.length,
-        targets: targetNames
-      });
-    }
-
-    // 4. Drone Tactical Link (Drone + Weapon)
-    const drones = items.filter(it => it.type === 'drone');
-    let dronePairs = [];
-    drones.forEach(drone => {
-      weapons.forEach(w => {
-        if (areItemsAdjacent(drone, w)) {
-          dronePairs.push({ drone, weapon: w });
-          activeItemUids.add(drone.uid);
-          activeItemUids.add(w.uid);
-          const cur = synergyStats.droneLinkWeapons.get(w.uid) || 0;
-          synergyStats.droneLinkWeapons.set(w.uid, cur + 1);
-        }
-      });
-    });
-    if (dronePairs.length > 0) {
-      const targetNames = [...new Set(dronePairs.map(p => typeof t === 'function' ? t('gear.' + p.weapon.type + '.name', GEAR_TYPES[p.weapon.type]?.name || p.weapon.type) : (GEAR_TYPES[p.weapon.type]?.name || p.weapon.type)))];
-      activeSynergies.push({
-        id: 'drone_link',
-        icon: '🤖',
-        nameKey: 'synergy.drone_link.name',
-        descKey: 'synergy.drone_link.desc',
-        count: dronePairs.length,
-        targets: targetNames
-      });
-    }
-
-    // 5. Aegis Fortress (Vest + Shield)
-    const vests = items.filter(it => it.type === 'vest');
-    const shields = items.filter(it => it.type === 'shield');
-    let hasAegis = false;
-    vests.forEach(v => {
-      shields.forEach(s => {
-        if (areItemsAdjacent(v, s)) {
-          hasAegis = true;
-          activeItemUids.add(v.uid);
-          activeItemUids.add(s.uid);
-        }
-      });
-    });
-    if (hasAegis) {
-      synergyStats.aegisFortress = true;
-      activeSynergies.push({
-        id: 'aegis_fortress',
-        icon: '🛡️',
-        nameKey: 'synergy.aegis_fortress.name',
-        descKey: 'synergy.aegis_fortress.desc',
-        count: 1,
-        targets: [typeof t === 'function' ? t('gear.vest.name', 'Vest') : 'Vest', typeof t === 'function' ? t('gear.shield.name', 'Shield') : 'Shield']
-      });
-    }
-
-    // 6. Inferno Firestorm (Molotov + Flamethrower)
-    const molotovs = items.filter(it => it.type === 'molotov');
-    const flamethrowers = items.filter(it => it.type === 'flamethrower');
-    let hasInferno = false;
-    molotovs.forEach(m => {
-      flamethrowers.forEach(f => {
-        if (areItemsAdjacent(m, f)) {
-          hasInferno = true;
-          activeItemUids.add(m.uid);
-          activeItemUids.add(f.uid);
-        }
-      });
-    });
-    if (hasInferno) {
-      synergyStats.infernoFirestorm = true;
-      activeSynergies.push({
-        id: 'inferno_firestorm',
-        icon: '🔥',
-        nameKey: 'synergy.inferno_firestorm.name',
-        descKey: 'synergy.inferno_firestorm.desc',
-        count: 1,
-        targets: [typeof t === 'function' ? t('gear.molotov.name', 'Molotov') : 'Molotov', typeof t === 'function' ? t('gear.flamethrower.name', 'Flamethrower') : 'Flamethrower']
-      });
-    }
-
-    // 7. Absolute Zero Superconductor (Cryo Grenade + Laser)
-    const cryos = items.filter(it => it.type === 'cryo_grenade');
-    const lasers = items.filter(it => it.type === 'laser');
-    let hasSuper = false;
-    cryos.forEach(c => {
-      lasers.forEach(l => {
-        if (areItemsAdjacent(c, l)) {
-          hasSuper = true;
-          activeItemUids.add(c.uid);
-          activeItemUids.add(l.uid);
-        }
-      });
-    });
-    if (hasSuper) {
-      synergyStats.superconductor = true;
-      activeSynergies.push({
-        id: 'superconductor',
-        icon: '❄️',
-        nameKey: 'synergy.superconductor.name',
-        descKey: 'synergy.superconductor.desc',
-        count: 1,
-        targets: [typeof t === 'function' ? t('gear.cryo_grenade.name', 'Cryo Grenade') : 'Cryo Grenade', typeof t === 'function' ? t('gear.laser.name', 'Laser') : 'Laser']
-      });
-    }
-
-    // 8. Perimeter Trapfield (Barrier + Landmine)
-    const barriers = items.filter(it => it.type === 'barrier');
-    const landmines = items.filter(it => it.type === 'landmine');
-    let hasTrap = false;
-    barriers.forEach(b => {
-      landmines.forEach(lm => {
-        if (areItemsAdjacent(b, lm)) {
-          hasTrap = true;
-          activeItemUids.add(b.uid);
-          activeItemUids.add(lm.uid);
-        }
-      });
-    });
-    if (hasTrap) {
-      synergyStats.perimeterTrap = true;
-      activeSynergies.push({
-        id: 'perimeter_trap',
-        icon: '💣',
-        nameKey: 'synergy.perimeter_trap.name',
-        descKey: 'synergy.perimeter_trap.desc',
-        count: 1,
-        targets: [typeof t === 'function' ? t('gear.barrier.name', 'Barrier') : 'Barrier', typeof t === 'function' ? t('gear.landmine.name', 'Landmine') : 'Landmine']
-      });
-    }
-
-    return { activeSynergies, activeItemUids, synergyStats };
-  }
-
-  isGridMaxed() {
-    if (!this.gridUnlocked || !Array.isArray(this.gridUnlocked)) return false;
-    return this.gridUnlocked.filter(Boolean).length >= 49;
-  }
-
-  rollShop(deduct = true) {
-    // 1. TỰ ĐỘNG BÁN: Thu hồi và hoàn tiền toàn bộ các trang bị còn lại trong 3 ô shop
-    let autoSoldCash = 0;
-    let autoSoldCount = 0;
-    this.shopSlots.forEach(it => {
-      if (it) {
-        autoSoldCash += this.calculateSellPrice(it);
-        autoSoldCount++;
-      }
-    });
-
-    // Tính khả năng chi trả trước khi thực hiện giao dịch (tiền hiện có + tiền thu hồi shop cũ)
-    const availableCash = Number(this.runCash || 0) + autoSoldCash;
-    const cost = Number(this.refreshCost || 10);
-    if (deduct && availableCash < cost) {
-      return false;
-    }
-
-    // Hoàn tất thu hồi và trừ phí
-    if (autoSoldCount > 0) {
-      this.runCash = Number(this.runCash || 0) + autoSoldCash;
-      this._lastAutoSoldInfo = { count: autoSoldCount, cash: autoSoldCash };
-    } else {
-      this._lastAutoSoldInfo = null;
-    }
-
-    if (deduct) {
-      this.runCash = Math.max(0, Number(this.runCash || 0) - cost);
-    }
-
-    // 2. TIERED ROLL: Chỉ roll ra các trang bị nằm trong Bộ Trang Bị (Loadout) đã chọn trước trận
-    const allowedTypes = (this.meta && this.meta.equippedLoadout && this.meta.equippedLoadout.length > 0)
-      ? this.meta.equippedLoadout.filter(t => GEAR_TYPES[t])
-      : Object.keys(GEAR_TYPES);
-
-    const bpTiers = this.backpackItems.map(it => it.tier || 1);
-    const minTierInBp = bpTiers.length > 0 ? Math.min(...bpTiers) : 1;
-    const maxTierInBp = bpTiers.length > 0 ? Math.min(10, Math.max(...bpTiers)) : 1;
-
-    // Loại trừ trang bị đã max Lv10 khỏi lượt roll
-    const maxedTypes = this.backpackItems.filter(it => (it.tier || 1) >= 10).map(it => it.type);
-    let effectiveAllowedTypes = allowedTypes.filter(t => !maxedTypes.includes(t));
-    if (effectiveAllowedTypes.length === 0) effectiveAllowedTypes = allowedTypes;
-
-    let candidatePool = effectiveAllowedTypes.length > 0 ? effectiveAllowedTypes : allowedTypes;
-    if (!candidatePool || candidatePool.length === 0) {
-      candidatePool = Object.keys(GEAR_TYPES);
-    }
-
-    for (let slotIdx = 0; slotIdx < 3; slotIdx++) {
-      // YÊU CẦU: Khi người chơi đã mở khóa tối đa ô vali (49/49) -> BỎ HOÀN TOÀN khả năng roll ra ô đất
-      const gridMaxed = this.isGridMaxed();
-      const unlockedCount = this.gridUnlocked.filter(Boolean).length;
-      let landChance = 0;
-      if (!gridMaxed) {
-        if (unlockedCount <= 16) {
-          landChance = 0.35; // Giai đoạn đầu mở rộng nhanh
-        } else if (unlockedCount < 30) {
-          landChance = 0.22;
-        } else {
-          landChance = 0.14;
-        }
-      }
-      // Đảm bảo ở Wave 1 khi vali mới 9 ô, slot thứ 3 chắc chắn có 1 ô đất để người chơi mở rộng
-      const isInitialWave1NeedLand = (this.wave === 1 && unlockedCount <= 9 && slotIdx === 2);
-      const isLand = !gridMaxed && (isInitialWave1NeedLand || Math.random() < landChance);
-
-      if (isLand) {
-        const shapeList = (typeof LAND_TILE_SHAPES !== 'undefined' && Array.isArray(LAND_TILE_SHAPES)) ? LAND_TILE_SHAPES : [];
-        const shape = shapeList[Math.floor(Math.random() * shapeList.length)] || { id: 'square_2x2', name: 'Square 2x2', w: 2, h: 2 };
-        this.shopSlots[slotIdx] = {
-          isLand: true,
-          uid: 'land_' + Math.random().toString(36).substr(2, 9),
-          id: shape.id,
-          name: shape.name,
-          w: shape.w,
-          h: shape.h,
-          slotIndex: slotIdx
-        };
-      } else {
-        // Chọn loại trang bị từ candidatePool dựa theo trọng số ADMIN_GEAR_CONFIG
-        let totalRollWeight = 0;
-        const weightedTypes = candidatePool.map(t => {
-          const rw = ADMIN_GEAR_CONFIG[t]?.rollWeight || 10;
-          totalRollWeight += rw;
-          return { type: t, weight: rw };
-        });
-        let rollW = Math.random() * (totalRollWeight || 1);
-        let randType = candidatePool[0] || 'dagger';
-        for (const wt of weightedTypes) {
-          rollW -= wt.weight;
-          if (rollW <= 0) { randType = wt.type; break; }
-        }
-
-        // TÍNH TOÁN CẤP ĐỘ (TIER) RIÊNG BIỆT CHO TỪNG LOẠI TRANG BỊ (CHỐNG NHẢY CẤP / SKIPPING):
-        // Cấp roll ra phải bám sát cấp độ hiện tại của chính món trang bị đó trong vali và hàng dự bị,
-        // tuyệt đối không dùng maxTier chung của toàn bộ balo khiến dao găm lv6 bị nhảy cóc lên lv10.
-        const existingGears = [
-          ...this.backpackItems,
-          ...(this.stashSlots ? this.stashSlots.filter(Boolean) : [])
-        ].filter(it => it && it.type === randType);
-
-        let rolledTier = 1;
-        if (existingGears.length === 0) {
-          // Chưa sở hữu món này: 90% ra Cấp 1, 10% ra Cấp 2
-          rolledTier = Math.random() < 0.1 ? 2 : 1;
-        } else {
-          const curTypeTier = Math.max(...existingGears.map(it => it.tier || 1));
-          if (curTypeTier >= 10) {
-            rolledTier = 10;
-          } else {
-            // Trọng số roll hợp lý để người chơi ghép sao:
-            // - Cấp hiện tại (curTypeTier): 58% (ghép trực tiếp lên curTypeTier + 1)
-            // - Cấp - 1: 24%
-            // - Cấp - 2: 10%
-            // - Cấp + 1 (Lucky roll): 5% (tối đa chỉ được +1 so với hiện có)
-            // - Cấp 1: 3%
-            const tierWeights = [];
-            let totalW = 0;
-            tierWeights.push({ tier: curTypeTier, weight: 58 });
-            totalW += 58;
-            if (curTypeTier > 1) {
-              tierWeights.push({ tier: curTypeTier - 1, weight: 24 });
-              totalW += 24;
-            }
-            if (curTypeTier > 2) {
-              tierWeights.push({ tier: curTypeTier - 2, weight: 10 });
-              totalW += 10;
-            }
-            if (curTypeTier < 10) {
-              tierWeights.push({ tier: curTypeTier + 1, weight: 5 });
-              totalW += 5;
-            }
-            if (curTypeTier > 3) {
-              tierWeights.push({ tier: 1, weight: 3 });
-              totalW += 3;
-            }
-
-            const randVal = Math.random() * totalW;
-            let cumulative = 0;
-            for (const tw of tierWeights) {
-              cumulative += tw.weight;
-              if (randVal <= cumulative) {
-                rolledTier = tw.tier;
-                break;
-              }
-            }
-            // Khống chế trần an toàn tuyệt đối: không bao giờ vượt quá curTypeTier + 1
-            rolledTier = Math.min(10, Math.min(curTypeTier + 1, Math.max(1, rolledTier)));
-          }
-        }
-
-        const gInfo = GEAR_TYPES[randType] || { w: 1, h: 1, name: randType };
-        this.shopSlots[slotIdx] = {
-          isLand: false,
-          uid: 'gear_' + Math.random().toString(36).substr(2, 9),
-          type: randType,
-          tier: rolledTier,
-          w: gInfo.w || 1,
-          h: gInfo.h || 1,
-          slotIndex: slotIdx,
-          lastShotTime: 0
-        };
-      }
-    }
-    return true;
-  }
-
-  calculateBuffs() {
-    const isEn = (typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'en') === 'en';
-    const buffs = [];
-    let beltCount = 0;
-    let vestCount = 0;
-    let firearmCount = 0;
-    let laserCount = 0;
-
-    this.backpackItems.forEach(item => {
-      if (item.type === 'belt') beltCount++;
-      if (item.type === 'vest') vestCount++;
-      if (item.type === 'firearm' || item.type === 'dagger') firearmCount++;
-      if (item.type === 'laser') laserCount++;
-    });
-
-    if (beltCount > 0) {
-      buffs.push({
-        icon: '🥋',
-        text: isEn ? ('Adjacent Weapon ATK +' + (beltCount * 12) + '%') : ('Vũ khí tiếp giáp Thắt Lưng: ATK +' + (beltCount * 12) + '%')
-      });
-    }
-    if (laserCount > 0) {
-      buffs.push({
-        icon: '★',
-        text: isEn ? ('Laser Cannons ATK +' + (laserCount * 15) + '%') : ('Pháo Laser: ATK +' + (laserCount * 15) + '%')
-      });
-    }
-    if (vestCount > 0) {
-      buffs.push({
-        icon: '🦺',
-        text: isEn
-          ? ('Bulletproof Vest DMG Reflection +' + Math.round(vestCount * 35 * this.perkMultipliers.vestReflection) + '%')
-          : ('Áo Giáp Chống Đạn: Phản đòn +' + Math.round(vestCount * 35 * this.perkMultipliers.vestReflection) + '%')
-      });
-    }
-    if (firearmCount > 0) {
-      buffs.push({
-        icon: '🔫',
-        text: isEn
-          ? ('Firearm ATK +' + (firearmCount * 4) + '% (Fire rate x' + this.perkMultipliers.firearmRate.toFixed(2) + ')')
-          : ('Súng Lục / Tiểu Liên: ATK +' + (firearmCount * 4) + '% (Tốc độ bắn x' + this.perkMultipliers.firearmRate.toFixed(2) + ')')
-      });
-    }
-
-    // Tích hợp toàn bộ Nội Tại Ẩn / Tiếp Giáp (Hidden Synergies)
-    if (typeof this.getBackpackSynergies === 'function') {
-      const synData = this.getBackpackSynergies();
-      if (synData && synData.activeSynergies) {
-        synData.activeSynergies.forEach(syn => {
-          const synName = typeof t === 'function' ? t(syn.nameKey, syn.id) : syn.id;
-          const synDesc = typeof t === 'function' ? t(syn.descKey, '') : '';
-          buffs.push({
-            icon: syn.icon || '✨',
-            text: '<b>' + synName + '</b>: ' + synDesc
-          });
-        });
-      }
-    }
-
-    // Tích hợp toàn bộ Roguelike Perks đã chọn trong ván đấu
-    (this.perks || []).forEach(p => {
-      const pI18n = (typeof getPerkI18n === 'function') ? getPerkI18n(p) : { title: p.title, desc: p.desc };
-      buffs.push({
-        icon: p.icon || '★',
-        text: '<b>' + pI18n.title + '</b>: ' + pI18n.desc
-      });
-    });
-
-    return buffs;
-  }
-}
-
-// ==========================================
-// DESERT BATTLE ENGINE (DIRECT HERO-BEAM & NEAREST LOCK AI)
-// ==========================================
-class DesertBattleEngine {
-  constructor(canvas, runState, onWaveClear, onDefeat, onLevelUp) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    this.state = runState;
-    this.meta = runState ? runState.meta : null;
-    this.onWaveClear = onWaveClear;
-    this.onDefeat = onDefeat;
-    this.onLevelUp = onLevelUp;
-
-    this.enemies = [];
-    this.projectiles = [];
-    this.laserBeams = [];
-    this.bossBullets = [];
-    this.molotovLobs = [];
-    this.cryoGrenadeLobs = [];
-    this.mortarShells = [];
-    this.teslaBolts = [];
-    this.placedMines = [];
-    this.fireZones = [];
-    this.particles = [];
-    this.damageTexts = [];
-    this.dronePulseTimer = 0;
-
-    this.spawnTimer = 0;
-    this.enemiesRemaining = 0;
-    this.totalWaveEnemies = 0;
-    this.enemiesSpawned = 0;
-
-    this.sprites = {};
-    this.loadSprites();
-
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
-  }
-
-  loadSprites() {
-    this.sprites = {};
-    this.heroRecoil = 0;
-  }
-
-  getGearSpriteImg(type, tier = 1) {
-    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.getGearImage === 'function') {
-      return OutpostSprites.getGearImage(type, tier);
-    }
-    return null;
-  }
-
-  resize() {
-    if (!this.canvas) return;
-    const parent = this.canvas.parentElement;
-    const rect = parent ? parent.getBoundingClientRect() : { width: 380, height: 600 };
-    const w = Math.round(rect.width) || 380;
-    const h = Math.round(rect.height) || 600;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-
-    this.width = w;
-    this.height = h;
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
-    this.canvas.style.width = w + 'px';
-    this.canvas.style.height = h + 'px';
-
-    if (this.ctx && this.ctx.setTransform) {
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-  }
-
-  // TRÁNH LỖI NHÂN ĐÔI GHOST HERO: Xóa sạch toàn bộ pixel vật lý trên Canvas
-  clearCanvas() {
-    if (!this.ctx || !this.canvas) return;
-    this.ctx.save();
-    this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.restore();
-  }
-
-  resetArenaEntities() {
-    this.enemies = [];
-    this.projectiles = [];
-    this.laserBeams = [];
-    this.bossBullets = [];
-    this.molotovLobs = [];
-    this.cryoGrenadeLobs = [];
-    this.mortarShells = [];
-    this.teslaBolts = [];
-    this.placedMines = [];
-    this.fireZones = [];
-    this.particles = [];
-    this.damageTexts = [];
-    this.bossSpawnedThisWave = false;
-    this.waveCleared = false;
-  }
-
-  startWave() {
-    this.resize();
-    this.resetArenaEntities();
-
-    // FIX LỖI HIỂN THỊ MÁU BOSS: Luôn ẩn thanh máu Boss khi bắt đầu wave mới
-    const raidBar = document.getElementById('boss-raid-bar');
-    if (raidBar) raidBar.classList.add('hidden');
-
-    this.totalWaveEnemies = 12 + this.state.wave * 4;
-    this.enemiesRemaining = this.totalWaveEnemies;
-    this.enemiesSpawned = 0;
-    this.spawnInterval = Math.max(0.25, 1.1 - this.state.wave * 0.05);
-    this.spawnTimer = 0.35;
-    this.gameTime = 0;
-
-    // YÊU CẦU 3: RÀO CHẮN CÓ GIÁP ẢO, CÓ THỂ BỊ VỠ & HỒI PHỤC THEO THỜI GIAN
-    const barrierItems = (this.state && this.state.backpackItems) ? this.state.backpackItems.filter(i => i.type === 'barrier') : [];
-    if (barrierItems.length > 0) {
-      const sorted = [...barrierItems].sort((a, b) => (b.tier || 1) - (a.tier || 1));
-      const maxTier = sorted[0].tier || 1;
-      // Lượng giáp ảo theo cấp độ: Lv1: 80, Lv2: 130, Lv3: 190, Lv4: 260, Lv5: 350, Lv6: 460, Lv7: 600
-      let totalShield = 80 + (maxTier - 1) * 50 + (maxTier >= 4 ? (maxTier - 3) * 30 : 0);
-      for (let b = 1; b < sorted.length; b++) {
-        totalShield += (60 + (sorted[b].tier - 1) * 35) * 0.5;
-      }
-      this.barrierMaxShield = Math.round(totalShield);
-      this.barrierShield = this.barrierMaxShield;
-      this.barrierBroken = false;
-      this.barrierRechargeTimer = 0;
-      // Thời gian hồi phục khi rào sập: Lv1: 25s -> Lv4: 16s -> Lv7: 8s
-      this.barrierRechargeTime = Math.max(8, 25 - (maxTier - 1) * 2.8);
-    } else {
-      this.barrierMaxShield = 0;
-      this.barrierShield = 0;
-      this.barrierBroken = false;
-    }
-
-    // CRITICAL: Reset lastShotTime so weapons fire immediately when enemies appear in the new wave!
-    if (this.state && this.state.backpackItems) {
-      this.state.backpackItems.forEach(w => {
-        w.lastShotTime = -999;
-      });
-    }
-
-    // Utility Card passive
-    const cardCount = this.state.backpackItems.filter(i => i.type === 'card').length;
-    if (cardCount > 0) {
-      this.state.runCash += cardCount * 15;
-    }
-  }
-
-  spawnEnemy() {
-    // PHÂN CẤP BOSS & MINI BOSS:
-    // Wave 5, 20, 35... (wave % 15 === 5): Mini Boss Dược Sĩ (Buff Máu & Tăng tốc)
-    // Wave 10, 25, 40... (wave % 15 === 10): Mini Boss Ảo Ảnh (Buff Né Đòn)
-    // Wave 15, 30, 45... (wave >= 15 && wave % 15 === 0): Siêu Trùm Cuối (Song Buff: Cả máu + né đòn, Giáp 50%, Khiên 50%)
-    const wave = this.state.wave;
-    const curStage = (this.meta && this.meta.selectedStage ? this.meta.selectedStage : 1);
-    const stageConfig = BOSS_LIST.find(b => b.stage === curStage) || BOSS_LIST[0];
-    const isFinalBossWave = (wave >= stageConfig.bossWave);
-    const isMiniBossWave5 = (!isFinalBossWave && wave % 5 === 0);
-    const isBossWave = isFinalBossWave || isMiniBossWave5;
-
-    const isBoss = isBossWave && !this.bossSpawnedThisWave && (this.enemiesSpawned >= this.totalWaveEnemies - 1);
-    const rand = Math.random();
-    let type = 'thug';
-    let hp = 220 * Math.pow(1.28, wave - 1);
-    let speed = 38 + Math.min(35, wave * 2.2);
-    let radius = 14;
-    let color = '#ef4444';
-    let icon = '🥷';
-
-    let isFinalBoss = false;
-    let isMiniBoss = false;
-    let bossRole = null;
-    let dodgeChance = 0;
-    let armorReduction = 0;
-    let buffAuraRadius = 0;
-    let buffSpeedAura = 1.0;
-    let buffHealAura = 0;
-    let buffDodgeAura = 0;
-    let canShoot = false;
-    let shootCooldown = 0;
-    let bulletSpeed = 0;
-    let bulletDamage = 0;
-
-    if (isBoss) {
-      this.bossSpawnedThisWave = true;
-      type = 'boss';
-      let bossTitle = '';
-      canShoot = true;
-      shootCooldown = 3.0;
-      bulletSpeed = 170;
-
-      if (isMiniBossWave5) {
-        // MINI BOSS WAVE 5: CYBER HEALER (Buff Hồi Máu cho quái nhỏ)
-        isMiniBoss = true;
-        bossRole = 'healer';
-        // Cân bằng máu: Wave 5 quái thường ~590 HP -> Mini-boss ~4,800 HP
-        hp = Math.round(220 * Math.pow(1.28, 4) * 8.0);
-        speed = 18;
-        radius = 32;
-        color = '#10b981';
-        icon = '🧬';
-        dodgeChance = 0;
-        armorReduction = 0.15;
-        buffAuraRadius = 130;
-        buffSpeedAura = 1.20;
-        buffHealAura = 8; // Hồi +8 HP/giây (vừa sức với DPS tân thủ)
-        bossTitle = typeof t === 'function' ? t('boss.title_healer_w5', `MINI BOSS HEALER (WAVE ${wave})`, { wave: wave }) : `MINI BOSS HEALER (WAVE ${wave})`;
-      } else {
-        // SIÊU TRÙM CUỐI WAVE 15+: ROBOT DESERT OUTPOST (SONG BUFF CẢ MÁU & NÉ ĐÒN)
-        isFinalBoss = true;
-        bossRole = 'final';
-        hp = stageConfig.maxHp || (STAGE_BOSS_MAX_HP[curStage] || 70000);
-        speed = 8;
-        radius = 44;
-        color = '#7e22ce';
-        icon = '🤖';
-        dodgeChance = 0.30; // 30% né đòn
-        armorReduction = 0.50; // Giảm 50% non-crit dmg
-        buffAuraRadius = 180;
-        buffSpeedAura = 1.60; // +60% tốc độ chạy quái nhỏ
-        buffHealAura = 80; // +80 HP/giây cho quái nhỏ
-        buffDodgeAura = 0.20; // +20% né cho quái nhỏ
-        const stageBossName = typeof t === 'function' ? t(`boss.${stageConfig.id}.name`, stageConfig.name) : stageConfig.name;
-        bossTitle = `${stageBossName} (BOSS WAVE ${wave})`;
-      }
-      bulletDamage = isFinalBoss ? 20 : 12;
-
-      // Kích hoạt Boss Raid Bar trên đỉnh màn hình
-      const raidBar = document.getElementById('boss-raid-bar');
-      if (raidBar) {
-        raidBar.classList.remove('hidden');
-        const nameEl = document.getElementById('boss-raid-name');
-        const hpTextEl = document.getElementById('boss-raid-hp-text');
-        const fillEl = document.getElementById('boss-raid-fill');
-        const shieldEl = document.getElementById('boss-raid-shield-fill');
-        if (nameEl) nameEl.textContent = bossTitle;
-        if (hpTextEl) hpTextEl.textContent = '100%'; // Hiển thị dạng % theo yêu cầu
-        if (fillEl) fillEl.style.width = '100%';
-        if (shieldEl) shieldEl.style.width = '0%';
-      }
-    } else if (wave >= 4 && rand < (wave <= 5 ? 0.08 : 0.25)) {
-      // Yêu cầu 4: Wave 1-3 HOÀN TOÀN KHÔNG có quái bắn xa (0%)! Wave 4-5 rất ít (<8%) và đạn sát thương bé
-      type = 'gunner';
-      hp = hp * 0.85;
-      speed = speed * 0.72; // Đi chậm để căn nhắm
-      radius = 13;
-      color = '#38bdf8';
-      icon = '🔫';
-      canShoot = true;
-      shootCooldown = 2.4;
-      bulletSpeed = 165;
-      bulletDamage = 10 + wave * 1.8;
-    } else if (rand < 0.52) {
-      // 2. BỌ CẠP SA MẠC: Chạy nhanh, cận chiến
-      type = 'scorpion';
-      hp = hp * 0.6;
-      speed = speed * 1.5;
-      radius = 11;
-      color = '#f97316';
-      icon = '🦂';
-    } else if (rand < 0.78) {
-      // 3. XE TĂNG BỌC THÉP: Máu trâu + bắn pháo hạng nặng tầm xa
-      type = 'mech_tank';
-      hp = hp * 2.8;
-      speed = speed * 0.58;
-      radius = 20;
-      color = '#64748b';
-      icon = '🦏';
-      canShoot = true;
-      shootCooldown = 3.6;
-      bulletSpeed = 130;
-      bulletDamage = 18 + wave * 2.5;
-    } else {
-      // 4. CÔN ĐỒ SA MẠC: Cận chiến
-      type = 'thug';
-      hp = hp * 1.0;
-      speed = speed * 1.0;
-      radius = 14;
-      color = '#ef4444';
-      icon = '🥷';
-    }
-
-    const enemy = {
-      x: 35 + Math.random() * (this.width - 70),
-      y: -radius - 8,
-      radius: radius,
-      hp: hp,
-      maxHp: hp,
-      speed: speed,
-      baseSpeed: speed,
-      type: type,
-      color: color,
-      icon: icon,
-      hitFlash: 0,
-      isBoss: isBoss,
-      isFinalBoss: isFinalBoss,
-      isMiniBoss: isMiniBoss,
-      bossRole: bossRole,
-      dodgeChance: dodgeChance,
-      armorReduction: armorReduction,
-      canShoot: canShoot,
-      shootCooldown: shootCooldown,
-      shootTimer: 0.8 + Math.random() * 1.5,
-      bulletSpeed: bulletSpeed,
-      bulletDamage: bulletDamage,
-      buffAuraRadius: buffAuraRadius,
-      buffSpeedAura: buffSpeedAura,
-      buffHealAura: buffHealAura,
-      buffDodgeAura: buffDodgeAura,
-      hasShield: false,
-      shieldHp: 0,
-      maxShieldHp: 0,
-      summonedPhase1: false,
-      summonedPhase2: false,
-      summonCooldown: 1.5 // Chuẩn bị 1.5s trước lần triệu hồi quái đầu tiên nếu vắng bóng lính
-    };
-
-    this.enemies.push(enemy);
-    this.enemiesSpawned++;
-  }
-
-  // AUTO-TARGETING AI: Target nearest monster to the base line (highest Y) until dead
-  fireWeapons(dt) {
-    const now = this.gameTime || 0;
-    // CRITICAL FIX: Only actual weapons (category === 'weapon' & rate > 0) can fire!
-    // Non-weapons (belt, vest, shield, barrier, card) can NEVER shoot!
-    const weapons = this.state.backpackItems.filter(i => {
-      const cfg = ADMIN_GEAR_CONFIG[i.type];
-      return cfg && cfg.category === 'weapon' && cfg.rate > 0;
-    });
-    if (weapons.length === 0 || this.enemies.length === 0) return;
-
-    // Nearest enemy to player baseline (highest y)
-    const sortedEnemies = [...this.enemies].sort((a, b) => b.y - a.y);
-    const nearestEnemy = sortedEnemies[0];
-    if (!nearestEnemy || nearestEnemy.hp <= 0) return;
-
-    weapons.forEach(w => {
-      const gInfo = GEAR_TYPES[w.type] || ADMIN_GEAR_CONFIG[w.type];
-      if (!gInfo || !gInfo.rate) return;
-      const lvl = this.state.meta.weaponLevels[w.type] || 1;
-      // Yêu cầu 5: Giảm 50% tốc độ bắn của người chơi (Tăng gấp đôi cooldown) để người chơi kiên nhẫn hoặc mở x3/x5
-      let cooldown = Math.max(0.25, (gInfo.rate * 2.0) / (1 + (w.tier - 1) * 0.15 + (lvl - 1) * 0.08));
-      if (w.type === 'firearm') {
-        cooldown /= (this.state.perkMultipliers.firearmRate || 1);
-        cooldown = Math.max(0.8, cooldown);
-      }
-      // Băng Đạn Nhanh (speed_loader): Giảm -25% hồi chiêu cho các vũ khí liền kề
-      this.state.backpackItems.forEach(other => {
-        if (other.type === 'speed_loader') {
-          const isAdj = Math.abs(other.r - w.r) <= 1 && Math.abs(other.c - w.c) <= 1;
-          if (isAdj) cooldown *= 0.75;
-        }
-      });
-
-      if (now - w.lastShotTime >= cooldown) {
-        w.lastShotTime = now;
-        this.shootWeapon(w, nearestEnemy);
-      }
-    });
-  }
-
-  shootWeapon(weapon, target) {
-    if (!target || target.hp <= 0) return;
-    const gInfo = GEAR_TYPES[weapon.type] || ADMIN_GEAR_CONFIG[weapon.type];
-    if (!gInfo) return;
-    const lvl = this.state.meta.weaponLevels[weapon.type] || 1;
-
-    // Adjacent support buffs: belt, drone, scope
-    let beltBuff = 1;
-    let extraCritRate = 0;
-    let critDmgMult = 2.5;
-
-    this.state.backpackItems.forEach(other => {
-      const isAdj = Math.abs(other.r - weapon.r) <= 1 && Math.abs(other.c - weapon.c) <= 1;
-      if (isAdj) {
-        if (other.type === 'belt') beltBuff += 0.12;
-        if (other.type === 'drone') extraCritRate += 0.15; // Drone tăng +15% Crit Rate
-        if (other.type === 'scope' && (weapon.type === 'firearm' || weapon.type === 'bow')) {
-          extraCritRate += 0.20; // Scope tăng +20% Crit Rate
-          critDmgMult += 0.50;   // Scope tăng +50% Crit Dmg
-        }
-      }
-    });
-
-    let dmg = (gInfo.baseDmg * 1.85) * Math.pow(1.65, weapon.tier - 1) * (1 + (lvl - 1) * 0.25) * beltBuff;
-
-    // Apply Roguelike Perk Multipliers
-    if (weapon.type === 'laser') dmg *= this.state.perkMultipliers.laserDmg;
-    if (weapon.type === 'dagger') dmg *= this.state.perkMultipliers.daggerDmg;
-    if (weapon.type === 'molotov') dmg *= this.state.perkMultipliers.molotovDmg;
-
-    // Critical Hit calculation
-    let isCrit = false;
-    const totalCritChance = (this.state.perkMultipliers.allCrit || 0) + extraCritRate;
-    if (totalCritChance > 0 && Math.random() < totalCritChance) {
-      dmg *= critDmgMult;
-      isCrit = true;
-    }
-
-    sfx.shoot(weapon.type);
-    this.lastShotVisualTime = this.gameTime || 0;
-    this.heroRecoil = 1.0;
-
-    // Hero Base Center Origin
-    const heroX = this.width / 2;
-    const heroY = this.height - 35;
-
-    if (weapon.type === 'flamethrower') {
-      // SÚNG PHUN LỬA: Phun luồng lửa nón thiêu đốt quét qua kẻ địch
-      const startX = heroX;
-      const startY = heroY - 18;
-      const dx = target.x - startX;
-      const dy = target.y - startY;
-      const angle = Math.atan2(dy, dx);
-
-      for (let i = 0; i < 8; i++) {
-        const spread = (Math.random() - 0.5) * 0.5;
-        const speed = 200 + Math.random() * 140;
-        this.particles.push({
-          x: startX,
-          y: startY,
-          vx: Math.cos(angle + spread) * speed,
-          vy: Math.sin(angle + spread) * speed,
-          color: Math.random() < 0.6 ? '#f97316' : (Math.random() < 0.5 ? '#ef4444' : '#fbbf24'),
-          radius: 3 + Math.random() * 3,
-          life: 0.35,
-          maxLife: 0.35
-        });
-      }
-
-      const maxDist = 250;
-      this.enemies.forEach(e => {
-        if (e.hp <= 0) return;
-        const edx = e.x - startX;
-        const edy = e.y - startY;
-        const dist = Math.hypot(edx, edy);
-        if (dist <= maxDist) {
-          const eAngle = Math.atan2(edy, edx);
-          if (Math.abs(eAngle - angle) < 0.42) {
-            this.damageEnemy(e, dmg, isCrit);
-            e.burnTimer = 2.0;
-            e.burnDmg = dmg * 0.22;
-          }
-        }
-      });
-      sfx.playTone(160, 'sawtooth', 0.08, 0.1);
-      return;
-    } else if (weapon.type === 'cryo_grenade') {
-      // LỰU ĐẠN BĂNG: Nổ làm chậm & đóng băng kẻ địch, tăng +40% sát thương nhận vào
-      const startX = heroX;
-      const startY = heroY - 18;
-      const aoeRadius = Math.round(40 + (weapon.tier - 1) * 8 + (lvl - 1) * 4);
-      this.cryoGrenadeLobs = this.cryoGrenadeLobs || [];
-      this.cryoGrenadeLobs.push({
-        startX, startY, currentX: startX, currentY: startY,
-        targetX: target.x, targetY: target.y,
-        flightDuration: 0.7,
-        elapsedTime: 0,
-        arcHeight: 70,
-        damage: dmg,
-        isCrit,
-        tier: weapon.tier || 1,
-        aoeRadius,
-        rotation: 0
-      });
-      return;
-    } else if (weapon.type === 'tesla') {
-      // THÁP SẤM SÉT TESLA: Sét giật chuỗi qua 4-8 quái vật, làm choáng 0.4s
-      const maxChains = Math.min(8, 3 + (weapon.tier || 1));
-      const chained = [target];
-      this.damageEnemy(target, dmg, isCrit);
-      target.stunTimer = 0.4;
-
-      let prev = target;
-      for (let c = 1; c < maxChains; c++) {
-        let closest = null;
-        let closestDist = 130;
-        this.enemies.forEach(e => {
-          if (e.hp > 0 && !chained.includes(e)) {
-            const d = Math.hypot(e.x - prev.x, e.y - prev.y);
-            if (d < closestDist) {
-              closestDist = d;
-              closest = e;
-            }
-          }
-        });
-        if (closest) {
-          chained.push(closest);
-          const chainDmg = dmg * Math.pow(0.85, c);
-          this.damageEnemy(closest, chainDmg, isCrit);
-          closest.stunTimer = 0.4;
-          prev = closest;
-        } else {
-          break;
-        }
-      }
-
-      this.teslaBolts = this.teslaBolts || [];
-      this.teslaBolts.push({
-        points: [{ x: heroX, y: heroY - 18 }, ...chained.map(e => ({ x: e.x, y: e.y }))],
-        life: 0.22,
-        maxLife: 0.22,
-        tier: weapon.tier || 1
-      });
-      sfx.playTone(520, 'square', 0.1, 0.15);
-      return;
-    } else if (weapon.type === 'mortar') {
-      // SÚNG CỐI HẠNG NẶNG: Nổ hủy diệt bán kính 70px
-      const startX = heroX;
-      const startY = heroY - 18;
-      const aoeRadius = Math.round(65 + (weapon.tier - 1) * 10);
-      this.mortarShells = this.mortarShells || [];
-      this.mortarShells.push({
-        startX, startY, currentX: startX, currentY: startY,
-        targetX: target.x, targetY: target.y,
-        flightDuration: 1.0,
-        elapsedTime: 0,
-        arcHeight: 110,
-        damage: dmg,
-        isCrit,
-        tier: weapon.tier || 1,
-        aoeRadius,
-        rotation: 0
-      });
-      sfx.playTone(110, 'sawtooth', 0.15, 0.25);
-      return;
-    } else if (weapon.type === 'landmine') {
-      // MÌN TỰ ĐỘNG: Cài bẫy dọc đường tiến của quái vật
-      this.placedMines = this.placedMines || [];
-      if (this.placedMines.length < 6) {
-        this.placedMines.push({
-          x: target.x + (Math.random() * 40 - 20),
-          y: Math.min(this.height - 90, Math.max(100, target.y + 70)),
-          damage: dmg,
-          tier: weapon.tier || 1,
-          radius: 26,
-          life: 30
-        });
-        sfx.playTone(320, 'sine', 0.05, 0.06);
-      }
-      return;
-    }
-
-    if (weapon.type === 'laser') {
-      // Pháo Laser: Shoots DIRECTLY from Hero to Target Enemy
-      this.laserBeams.push({
-        fromX: heroX,
-        fromY: heroY - 18,
-        toX: target.x,
-        toY: target.y,
-        life: 0.18,
-        maxLife: 0.18,
-        damage: dmg,
-        isCrit: isCrit,
-        tier: weapon.tier || 1
-      });
-
-      this.damageEnemy(target, dmg, isCrit);
-
-      // Energy sparks on target
-      for (let i = 0; i < 7; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 40 + Math.random() * 80;
-        this.particles.push({
-          x: target.x,
-          y: target.y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          color: '#38bdf8',
-          radius: 2.5,
-          life: 0.2,
-          maxLife: 0.2
-        });
-      }
-    } else if (weapon.type === 'molotov') {
-      // YÊU CẦU: VŨ KHÍ BOOM LỬA (MOLOTOV)
-      // Không bay như phi tiêu, mà quăng trái boom lửa bay chậm hình vòng cung, chạm đất nổ lan ra 1 vùng
-      // Lv1 vùng nhỏ sát thương thấp, lv càng cao sát thương càng to, vùng càng rộng thêm
-      const startX = heroX;
-      const startY = heroY - 18;
-      const targetX = target.x;
-      const targetY = target.y;
-
-      // Yêu cầu 4: Bán kính nổ lan (AoE Radius) MỞ RỘNG RÕ RỆT theo Tier, Level và Buff Roguelike
-      const aoeMult = (this.state.perkMultipliers.molotovAoE || 1) * (this.state.perkMultipliers.molotovDmg ? Math.sqrt(this.state.perkMultipliers.molotovDmg) : 1);
-      // Lv1: 36px (~đường kính 72px) -> Lv4: 96px (~192px) -> Lv7: 156px (~312px khổng lồ)
-      const aoeRadius = Math.round((36 + (weapon.tier - 1) * 20 + (lvl - 1) * 8) * aoeMult);
-
-      this.molotovLobs.push({
-        startX: startX,
-        startY: startY,
-        currentX: startX,
-        currentY: startY,
-        targetX: targetX,
-        targetY: targetY,
-        flightDuration: 0.75, // Bay chậm hình cầu vồng (0.75 giây)
-        elapsedTime: 0,
-        arcHeight: 75, // Bổng lên cao tạo góc quăng đẹp mắt
-        damage: dmg,
-        isCrit: isCrit,
-        tier: weapon.tier || 1,
-        lvl: lvl,
-        aoeRadius: aoeRadius,
-        rotation: 0
-      });
-    } else {
-      // Other weapons (dagger, firearm): projectile trajectory fired from Hero directly to Target
-      const startX = heroX;
-      const startY = heroY - 18;
-      const dx = target.x - startX;
-      const dy = target.y - startY;
-      const dist = Math.hypot(dx, dy) || 1;
-      const speed = weapon.type === 'firearm' ? 960 : (weapon.type === 'bow' ? 1050 : 720);
-      const vx = (dx / dist) * speed;
-      const vy = (dy / dist) * speed;
-      let pIcon = '🗡️';
-      if (weapon.type === 'firearm') pIcon = '🟡';
-      else if (weapon.type === 'bow') pIcon = '🏹';
-
-      this.projectiles.push({
-        type: weapon.type,
-        x: startX,
-        y: startY,
-        vx: vx,
-        vy: vy,
-        damage: dmg,
-        color: gInfo.color,
-        icon: pIcon,
-        target: target,
-        tier: weapon.tier || 1,
-        isCrit: isCrit
-      });
-
-      // Firearm Multishot perk
-      if (weapon.type === 'firearm' && this.state.perkMultipliers.firearmMultishot > 0) {
-        for (let m = 0; m < this.state.perkMultipliers.firearmMultishot; m++) {
-          const spreadAngle = (m % 2 === 0 ? 1 : -1) * (0.12 * Math.ceil((m + 1) / 2));
-          const cosA = Math.cos(spreadAngle);
-          const sinA = Math.sin(spreadAngle);
-          const svx = vx * cosA - vy * sinA;
-          const svy = vx * sinA + vy * cosA;
-          this.projectiles.push({
-            type: weapon.type,
-            x: startX + (m % 2 === 0 ? 8 : -8),
-            y: startY,
-            vx: svx,
-            vy: svy,
-            damage: dmg,
-            color: gInfo.color,
-            icon: '🟡',
-            target: target,
-            tier: weapon.tier || 1,
-            isCrit: isCrit
-          });
-        }
-      }
-    }
-  }
-
-  damageEnemy(enemy, dmg, isCrit = false) {
-    if (!enemy || enemy.hp <= 0) return;
-
-    // TỈ LỆ NÉ ĐÒN CỦA BOSS & QUÁI ĐƯỢC BUFF NÉ ĐÒN
-    const effectiveDodge = enemy.dodgeChance || (enemy.isBuffedDodge ? 0.20 : 0);
-    if (effectiveDodge > 0 && Math.random() < effectiveDodge) {
-      this.damageTexts.push({
-        x: enemy.x + (Math.random() * 20 - 10),
-        y: enemy.y - 14,
-        text: typeof t === 'function' ? t('combat.dodged', 'NÉ ĐÒN!') : 'NÉ ĐÒN!',
-        isCrit: false,
-        isDodge: true,
-        life: 0.7,
-        maxLife: 0.7
-      });
-      sfx.playTone(480, 'triangle', 0.05, 0.08);
-      return;
-    }
-
-    let finalDmg = dmg;
-    // Khuếch đại sát thương nếu kẻ địch đang bị ĐÓNG BĂNG bởi Lựu Đạn Băng (+40%)
-    if (enemy.freezeTimer > 0 && enemy.freezeVulnerability) {
-      finalDmg *= enemy.freezeVulnerability;
-    }
-    // Giáp giảm sát thương trừ khi là đòn chí mạng (Crit)
-    if (enemy.armorReduction > 0 && !isCrit) {
-      finalDmg *= (1 - enemy.armorReduction);
-    }
-
-    // Hộ Thuẫn Lượng Tử hấp thụ trước
-    if (enemy.shieldHp > 0) {
-      const absorbed = Math.min(enemy.shieldHp, finalDmg);
-      enemy.shieldHp -= absorbed;
-      finalDmg -= absorbed;
-      for (let i = 0; i < 4; i++) {
-        this.particles.push({
-          x: enemy.x + (Math.random() - 0.5) * 35,
-          y: enemy.y + (Math.random() - 0.5) * 35,
-          vx: (Math.random() - 0.5) * 120,
-          vy: (Math.random() - 0.5) * 120,
-          color: '#38bdf8',
-          radius: 2.5,
-          life: 0.25,
-          maxLife: 0.25
-        });
-      }
-    }
-
-    enemy.hp -= finalDmg;
-    // Cập nhật điểm Score theo sát thương gây ra và tiêu diệt
-    if (this.state) this.state.currentScore = (this.state.currentScore || 0) + Math.round(finalDmg * 2);
-    enemy.hitFlash = 0.12;
-
-    // YÊU CẦU 4: Nổi bật số Sát thương Chí Mạng (Crit) với màu Đỏ - Cam rực cháy
-    this.damageTexts.push({
-      x: enemy.x + (Math.random() * 20 - 10),
-      y: enemy.y - 12,
-      text: Math.round(finalDmg),
-      isCrit: isCrit,
-      life: isCrit ? 0.75 : 0.55,
-      maxLife: isCrit ? 0.75 : 0.55
-    });
-
-    if (isCrit) {
-      // Bung thêm các hạt lửa cam đỏ khi Crit
-      for (let i = 0; i < 6; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = 60 + Math.random() * 90;
-        this.particles.push({
-          x: enemy.x,
-          y: enemy.y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd,
-          color: '#ff4500',
-          radius: 3,
-          life: 0.3,
-          maxLife: 0.3
-        });
-      }
-    }
-
-    sfx.hit();
-
-    // CẬP NHẬT BOSS RAID BAR (HỖ TRỢ CẢ MINI BOSS & FINAL BOSS)
-    if (enemy.isBoss || enemy.type === 'boss') {
-      const raidBar = document.getElementById('boss-raid-bar');
-      if (raidBar) {
-        raidBar.classList.remove('hidden');
-        const hpPct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
-        const shieldPct = enemy.maxShieldHp ? Math.max(0, (enemy.shieldHp / enemy.maxShieldHp) * 100) : 0;
-        const fillEl = document.getElementById('boss-raid-fill');
-        const shieldEl = document.getElementById('boss-raid-shield-fill');
-        const textEl = document.getElementById('boss-raid-hp-text');
-        if (fillEl) fillEl.style.width = `${hpPct}%`;
-        if (shieldEl) shieldEl.style.width = `${shieldPct}%`;
-        if (textEl) {
-          const displayPct = Math.ceil(hpPct);
-          textEl.textContent = `${displayPct}%`; // Hiển thị máu trùm dạng % thay vì số
-        }
-      }
-
-      // Pha 1: Triệu hồi Bọ Cạp ở 75% Máu
-      if (enemy.hp <= enemy.maxHp * 0.75 && !enemy.summonedPhase1) {
-        enemy.summonedPhase1 = true;
-        this.spawnMinion('scorpion', enemy.x - 40, enemy.y + 15);
-        this.spawnMinion('scorpion', enemy.x + 40, enemy.y + 15);
-        sfx.explosion();
-      }
-
-      // Pha 2: Kích hoạt Hộ Thuẫn Lượng Tử ở 50% Máu (Cho Siêu Trùm Cuối)
-      if (enemy.isFinalBoss && enemy.hp <= enemy.maxHp * 0.5 && !enemy.hasShield) {
-        enemy.hasShield = true;
-        enemy.shieldHp = Math.round(enemy.maxHp * 0.50);
-        enemy.maxShieldHp = enemy.shieldHp;
-        sfx.playTone(720, 'sawtooth', 0.35, 0.25);
-      }
-
-      // Pha 3: Triệu hồi Xe Tăng Thiết Giáp ở 35% Máu
-      if (enemy.hp <= enemy.maxHp * 0.35 && !enemy.summonedPhase2) {
-        enemy.summonedPhase2 = true;
-        this.spawnMinion('mech_tank', enemy.x - 50, enemy.y + 20);
-        this.spawnMinion('mech_tank', enemy.x + 50, enemy.y + 20);
-        sfx.explosion();
-      }
-    }
-
-    if (enemy.hp <= 0) {
-      if (enemy.isBoss || enemy.type === 'boss') {
-        const raidBar = document.getElementById('boss-raid-bar');
-        if (raidBar) raidBar.classList.add('hidden');
-      }
-      this.killEnemy(enemy);
-    }
-  }
-
-  spawnMinion(type, x, y, customSpeed = null) {
-    const wave = this.state.wave || 1;
-    const hp = 65 * Math.pow(1.26, wave - 1) * (type === 'mech_tank' ? 2.0 : 0.65);
-    // Tốc độ quái triệu hồi được cân chỉnh vừa phải (22..34 px/s), di chuyển nhịp nhàng, không lao vun vút vào căn cứ
-    const speed = customSpeed || (type === 'mech_tank' ? 22 : 32);
-    const canShoot = (type === 'mech_tank');
-    const enemy = {
-      x: Math.max(30, Math.min(this.width - 30, x)),
-      y: y,
-      radius: type === 'mech_tank' ? 17 : 12,
-      hp: hp,
-      maxHp: hp,
-      speed: speed,
-      baseSpeed: speed,
-      type: type,
-      isSummoned: true,
-      color: type === 'mech_tank' ? '#64748b' : (type === 'scorpion' ? '#f97316' : '#ef4444'),
-      icon: type === 'mech_tank' ? '🦏' : (type === 'scorpion' ? '🦂' : '🥷'),
-      hitFlash: 0,
-      canShoot: canShoot,
-      shootCooldown: 3.5,
-      shootTimer: 1.5 + Math.random() * 1.5,
-      bulletSpeed: 130,
-      bulletDamage: 12 + wave * 1.5
-    };
-    this.enemies.push(enemy);
-    this.enemiesRemaining = Math.max(0, (this.totalWaveEnemies - this.enemiesSpawned) + this.enemies.length);
-  }
-
-  killEnemy(enemy) {
-    const idx = this.enemies.indexOf(enemy);
-    if (idx !== -1) {
-      this.enemies.splice(idx, 1);
-      this.enemiesRemaining = Math.max(0, (this.totalWaveEnemies - this.enemiesSpawned) + this.enemies.length);
-            this.state.currentScore += enemy.type === 'boss' ? 5000 : 800;
-      // YÊU CẦU 3: Giết quái rơi tiền cố định đúng 1$/quái, boss rơi 5$
-      const killCash = (enemy.type === 'boss') ? 5 : 1;
-      if (this.state) {
-        this.state.runCash += killCash;
-      }
-      this.damageTexts.push({
-        x: enemy.x + (Math.random() * 16 - 8),
-        y: enemy.y - 18,
-        text: `+${killCash}$`,
-        color: '#a7f3d0',
-        life: 0.55,
-        maxLife: 0.55
-      });
-      if (this.meta) {
-        this.meta.monsterKills = (this.meta.monsterKills || 0) + 1;
-        if (enemy.type === 'boss') {
-          this.meta.bossKills = (this.meta.bossKills || 0) + 1;
-        }
-        this.meta.save();
-      }
-
-      // THƯỞNG KIM CƯƠNG KHI TIÊU DIỆT BOSS THEO ĐỘ KHÓ MÀN CHƠI & ĐIỂM MỐC MÙA
-      if (enemy.type === 'boss') {
-        const curStageIdx = (this.meta && this.meta.selectedStage ? this.meta.selectedStage - 1 : 0);
-        const curStage = BOSS_LIST[curStageIdx] || BOSS_LIST[0];
-        const bossGems = curStage.diamondReward || 5;
-        if (this.meta) {
-          this.meta.gems += bossGems;
-          this.meta.seasonPoints = (this.meta.seasonPoints || 0) + 150;
-          this.meta.save();
-        }
-        if (this.onToast) {
-          this.onToast(`[Chiến Công] Tiêu diệt Boss ${curStage.name}! Nhận +${bossGems} Kim Cương & +150 Điểm Mùa!`);
-        }
-      }
-
-      // EXP DROPS & IN-WAVE LEVEL UP (Ảnh 3 & 4)
-      let expGain = 20;
-      if (enemy.type === 'scorpion') expGain = 15;
-      else if (enemy.type === 'mech_tank') expGain = 35;
-      else if (enemy.type === 'boss') expGain = 120;
-
-      this.state.inWaveExp += expGain;
-      if (this.state.inWaveExp >= this.state.expToNextLevel) {
-        this.state.inWaveExp -= this.state.expToNextLevel;
-        this.state.inWaveLevel++;
-        this.state.expToNextLevel = Math.round(this.state.expToNextLevel * 1.35);
-        if (this.onLevelUp) {
-          this.onLevelUp();
-        }
-      }
-
-      for (let i = 0; i < 9; i++) {
-        this.particles.push({
-          x: enemy.x,
-          y: enemy.y,
-          vx: (Math.random() - 0.5) * 180,
-          vy: (Math.random() - 0.5) * 180,
-          color: enemy.color,
-          radius: 3,
-          life: 0.35,
-          maxLife: 0.35
-        });
-      }
-
-      if (this.enemiesSpawned >= this.totalWaveEnemies && this.enemies.length === 0) {
-        if (!this.waveCleared) {
-          this.waveCleared = true;
-          this.onWaveClear();
-        }
-      }
-    }
-  }
-
-  update(rawDt) {
-    if (this.state.isPaused || this.state.isGameOver) return;
-    const speedMultiplier = this.state.speed === 1 ? 1 : (this.state.speed === 2 ? 3 : 5);
-    const dt = rawDt * speedMultiplier;
-    this.gameTime = (this.gameTime || 0) + dt;
-
-    // Yêu cầu 3: Đếm ngược hồi phục Rào Chắn khi bị sập
-    if (this.barrierBroken && this.barrierRechargeTimer > 0) {
-      this.barrierRechargeTimer -= dt;
-      if (this.barrierRechargeTimer <= 0) {
-        this.barrierBroken = false;
-        this.barrierShield = this.barrierMaxShield;
-        this.damageTexts.push({
-          x: this.width / 2,
-          y: (this.height * 0.42) - 14,
-          text: `RÀO CHẮN ĐÃ HỒI PHỤC!`,
-          color: '#38bdf8',
-          life: 1.3,
-          maxLife: 1.3
-        });
-        sfx.playTone(550, 'triangle', 0.08, 0.12);
-      }
-    }
-
-    if (this.enemiesSpawned < this.totalWaveEnemies) {
-      this.spawnTimer -= dt;
-      if (this.spawnTimer <= 0) {
-        this.spawnEnemy();
-        this.spawnTimer = this.spawnInterval;
-      }
-    }
-
-    this.fireWeapons(dt);
-
-    // Update laser beams
-    for (let i = this.laserBeams.length - 1; i >= 0; i--) {
-      const b = this.laserBeams[i];
-      b.life -= dt;
-      if (b.life <= 0) this.laserBeams.splice(i, 1);
-    }
-
-    // Barrier check & Multiplicative Compounding Slow (YÊU CẦU: Vị trí cao hơn h * 0.42, 2 cây rào giảm cộng dồn: 100 -> 80 -> 64)
-    const barrierItems = this.state.backpackItems.filter(i => i.type === 'barrier');
-    const hasBarrier = barrierItems.length > 0;
-    const barrierY = this.height * 0.42;
-    let barrierCompoundSlow = 1.0;
-    if (hasBarrier) {
-      // Yêu cầu 4: Áp dụng thanh lv cao hơn trước, thanh lv thấp hơn trừ thêm chỉ số tuần tự dựa trên chỉ số đã neft
-      const sortedBarriers = [...barrierItems].sort((a, b) => (b.tier || 1) - (a.tier || 1));
-      sortedBarriers.forEach((b) => {
-        const bSlow = Math.min(0.85, 0.20 + ((b.tier || 1) - 1) * 0.10 + (this.state.perkMultipliers.barrierSlow || 0));
-        barrierCompoundSlow *= (1.0 - bSlow);
-      });
-      barrierCompoundSlow = Math.max(0.05, barrierCompoundSlow);
-    }
-
-    // ARMOR PASSIVE: Vest/Shield hồi HP + Shield mỗi giây (kèm bonus từ buff kỹ năng)
-    const armorItems = this.state.backpackItems.filter(i => {
-      const cfg = ADMIN_GEAR_CONFIG[i.type];
-      return cfg && cfg.category === 'defense';
-    });
-    let regenHp = this.state.perkMultipliers.armorRegenHp || 0;
-    let regenShield = this.state.perkMultipliers.shieldRegenBonus || 0;
-    armorItems.forEach(ar => {
-      const tier = ar.tier || 1;
-      const lvl = (this.state.meta && this.state.meta.weaponLevels[ar.type]) || 1;
-      const tierMult = 1 + (tier - 1) * 0.40;
-      const lvlMult = 1 + (lvl - 1) * 0.10;
-      const cfg = ADMIN_GEAR_CONFIG[ar.type];
-      if (cfg) {
-        if (cfg.regenShield) regenShield += cfg.regenShield * tierMult * lvlMult;
-        if (cfg.regenHp) regenHp += cfg.regenHp * tierMult * lvlMult;
-      }
-    });
-
-    if (regenHp > 0 && this.state.hp < this.state.maxHp) {
-      this.state.hp = Math.min(this.state.maxHp, this.state.hp + regenHp * dt);
-    }
-    if (regenShield > 0 && this.state.shield < this.state.maxShield) {
-      this.state.shield = Math.min(this.state.maxShield, this.state.shield + regenShield * dt);
-    }
-
-    // Hiển thị chỉ số hồi phục khiên & máu bay lên định kỳ mỗi 1.5s
-    this._regenIndicatorTimer = (this._regenIndicatorTimer || 0) + dt;
-    if (this._regenIndicatorTimer >= 1.5) {
-      this._regenIndicatorTimer = 0;
-      if (regenShield > 0 && this.state.shield < this.state.maxShield) {
-        this.damageTexts.push({
-          x: (this.width / 2) - 45,
-          y: this.height - 48,
-          text: `+${Math.round(regenShield * 1.5)} 🛡️`,
-          color: '#38bdf8',
-          life: 0.8,
-          maxLife: 0.8
-        });
-      }
-      if (regenHp > 0 && this.state.hp < this.state.maxHp) {
-        this.damageTexts.push({
-          x: (this.width / 2) + 45,
-          y: this.height - 48,
-          text: `+${Math.round(regenHp * 1.5)} ❤️`,
-          color: '#22c55e',
-          life: 0.8,
-          maxLife: 0.8
-        });
-      }
-    }
-
-    // CARD PASSIVE: Thẻ ATM tự động rút tiền mỗi 1 giây (Lv1 +1$/s, Lv2 +2$/s, Lv3 +3$/s...)
-    const cardItems = this.state.backpackItems.filter(i => i.type === 'card');
-    if (cardItems.length > 0) {
-      this._cardCashTimer = (this._cardCashTimer || 0) + dt;
-      if (this._cardCashTimer >= 1.0) {
-        this._cardCashTimer -= 1.0;
-        let totalGain = 0;
-        const metaCardLvl = (this.state.meta && this.state.meta.weaponLevels['card']) || 1;
-        const cardMult = this.state.perkMultipliers.cardIncome || 1;
-        cardItems.forEach(c => {
-          const tier = c.tier || 1;
-          // Thẻ ATM không cộng tiền mỗi giây nữa để chống lạm phát
-          totalGain = 0;
-        });
-        if (false && totalGain > 0) {
-          this.state.runCash += totalGain;
-          this.damageTexts.push({
-            x: (this.width / 2) + (Math.random() * 40 - 20),
-            y: this.height - 40,
-            text: `+${totalGain} $`,
-            isCrit: false,
-            isCashText: true,
-            life: 0.65,
-            maxLife: 0.65
-          });
-        }
-      }
-    }
-
-    // SKILL BOSS & MINI BOSS: HÀO QUANG CUỒNG NỘ / HỒI MÁU / NÉ ĐÒN
-    const activeBoss = this.enemies.find(e => e.type === 'boss' || e.isBoss);
-    if (activeBoss && activeBoss.buffAuraRadius > 0) {
-      for (const other of this.enemies) {
-        if (other === activeBoss) continue;
-        const d = Math.hypot(other.x - activeBoss.x, other.y - activeBoss.y);
-        if (d <= activeBoss.buffAuraRadius) {
-          other.isBuffedByBoss = true;
-          other.speed = (other.baseSpeed || other.speed) * (activeBoss.buffSpeedAura || 1.3);
-          if (activeBoss.buffHealAura > 0) {
-            other.hp = Math.min(other.maxHp, other.hp + activeBoss.buffHealAura * dt);
-          }
-          if (activeBoss.buffDodgeAura > 0) {
-            other.isBuffedDodge = true;
-          }
-        } else if (other.isBuffedByBoss) {
-          other.isBuffedByBoss = false;
-          other.isBuffedDodge = false;
-          other.speed = other.baseSpeed || other.speed;
-        }
-      }
-    }
-
-    // KỸ NĂNG: NẾU BOSS KHÔNG CÓ QUÁI NHỎ ĐI KÈM -> TỰ ĐỘNG TRIỆU HỒI 5-10 QUÁI NHỎ / TRUNG BÌNH ĐỂ BUFF
-    if (activeBoss) {
-      const minions = this.enemies.filter(e => e !== activeBoss && !e.isBoss);
-      if (minions.length === 0) {
-        activeBoss.summonCooldown = (activeBoss.summonCooldown || 0) - dt;
-        if (activeBoss.summonCooldown <= 0) {
-          activeBoss.summonCooldown = 9.0; // Cooldown 9 giây trước đợt triệu hồi kế tiếp
-          const countToSpawn = 5 + Math.floor(Math.random() * 6); // 5..10 quái ngẫu nhiên
-          for (let k = 0; k < countToSpawn; k++) {
-            const isMedium = Math.random() < 0.30; // 30% trung bình (mech_tank), 70% nhỏ (thug/scorpion)
-            const mType = isMedium ? 'mech_tank' : (Math.random() < 0.5 ? 'scorpion' : 'thug');
-            const spreadX = (k - (countToSpawn - 1) / 2) * 28 + (Math.random() * 10 - 5);
-            const posX = Math.max(25, Math.min(this.width - 25, activeBoss.x + spreadX));
-            // ĐẶT VỊ TRÍ TRIỆU HỒI Ở PHÍA TRÊN MÀN HÌNH / PHÍA SAU BOSS (để quái hành quân xuống từ từ, không spawn sát căn cứ)
-            const posY = Math.max(10, Math.min(activeBoss.y - 120, 25 + (k % 3) * 18));
-            this.spawnMinion(mType, posX, posY, isMedium ? 22 : 32);
-          }
-          this.damageTexts.push({
-            x: activeBoss.x,
-            y: activeBoss.y - 28,
-            text: `🚨 TRIỆU HỒI ${countToSpawn} QUÁI!`,
-            isCrit: false,
-            isDodge: false,
-            life: 1.2,
-            maxLife: 1.2
-          });
-          sfx.explosion();
-        }
-      }
-
-      // KỸ NĂNG: BOSS BẮN TIA NĂNG LƯỢNG VÀO CĂN CỨ (NHÂN VẬT HOÀN TOÀN CHỊU ĐƯỢC DAMAGE BẰNG KHIÊN & MÁU)
-      activeBoss.shootTimer = (activeBoss.shootTimer || 7.0) - dt;
-      if (activeBoss.shootTimer <= 0) {
-        // Yêu cầu 5: Giảm 50% tốc độ bắn của quái/boss (Tăng thời gian giữa các loạt bắn)
-        activeBoss.shootTimer = activeBoss.isFinalBoss ? 6.0 : 8.0;
-        const heroX = this.width / 2;
-        const heroY = this.height - 35;
-        const bdx = heroX - activeBoss.x;
-        const bdy = heroY - (activeBoss.y + activeBoss.radius);
-        const bdist = Math.hypot(bdx, bdy) || 1;
-        const bspd = 170;
-        this.bossBullets.push({
-          x: activeBoss.x,
-          y: activeBoss.y + activeBoss.radius,
-          vx: (bdx / bdist) * bspd,
-          vy: (bdy / bdist) * bspd,
-          radius: 6,
-          damage: activeBoss.isFinalBoss ? 15 : 10,
-          color: activeBoss.isFinalBoss ? '#a855f7' : (activeBoss.bossRole === 'healer' ? '#10b981' : '#06b6d4')
-        });
-        sfx.playTone(300, 'sawtooth', 0.1, 0.12);
-      }
-    }
-
-    // KỸ NĂNG: QUÁI TẦM XA (GUNNER / MECH TANK) BẮN VÀO CĂN CỨ NHÂN VẬT
-    for (const e of this.enemies) {
-      if (e.canShoot && !e.isBoss && e.y >= 25 && e.y <= this.height - 75) {
-        e.shootTimer = (e.shootTimer || 4.0) - dt;
-        if (e.shootTimer <= 0) {
-          // Yêu cầu 5: Giảm 50% tốc độ bắn của quái tầm xa (Cooldown bắn tăng gấp đôi)
-          e.shootTimer = (e.shootCooldown || 5.0) + Math.random() * 1.2;
-          const heroX = this.width / 2;
-          const heroY = this.height - 35;
-          const edx = (heroX + (Math.random() * 30 - 15)) - e.x;
-          const edy = heroY - (e.y + e.radius);
-          const edist = Math.hypot(edx, edy) || 1;
-          const espd = e.bulletSpeed || 160;
-          this.bossBullets.push({
-            x: e.x,
-            y: e.y + e.radius,
-            vx: (edx / edist) * espd,
-            vy: (edy / edist) * espd,
-            radius: e.type === 'mech_tank' ? 6 : 4.5,
-            damage: e.bulletDamage || 12,
-            color: e.type === 'mech_tank' ? '#f59e0b' : '#38bdf8',
-            shooterType: e.type,
-            isEnemyBullet: true
-          });
-          sfx.playTone(420, 'square', 0.04, 0.06);
-        }
-      }
-    }
-
-    // Cập nhật Đạn của Boss & Quái tầm xa bắn xuống căn cứ
-    for (let i = this.bossBullets.length - 1; i >= 0; i--) {
-      const bb = this.bossBullets[i];
-      bb.x += bb.vx * dt;
-      bb.y += bb.vy * dt;
-
-      // YÊU CẦU 3: RÀO CHẮN CHẶN ĐẠN BẰNG GIÁP ẢO -> TRỪ HẾT GIÁP THÌ SẬP (KHÔNG CHẶN ĐẠN NỮA, CHỈ LÀM CHẬM)
-      if (hasBarrier && Math.abs(bb.y - barrierY) <= 18) {
-        if (!this.barrierBroken && this.barrierShield > 0) {
-          const bDmg = bb.damage || 8;
-          this.barrierShield -= bDmg;
-          this.bossBullets.splice(i, 1);
-          sfx.hit();
-
-          for (let k = 0; k < 5; k++) {
-            this.particles.push({
-              x: bb.x,
-              y: bb.y,
-              vx: (Math.random() - 0.5) * 90,
-              vy: (Math.random() - 0.5) * 90,
-              color: '#38bdf8',
-              radius: 2.5,
-              life: 0.25,
-              maxLife: 0.25
-            });
-          }
-
-          if (this.barrierShield <= 0) {
-            this.barrierShield = 0;
-            this.barrierBroken = true;
-            this.barrierRechargeTimer = this.barrierRechargeTime || 15;
-            sfx.explosion();
-            this.damageTexts.push({
-              x: this.width / 2,
-              y: barrierY - 14,
-              text: `💥 RÀO CHẮN BỊ VỠ! (Hồi sau ${Math.round(this.barrierRechargeTime)}s)`,
-              color: '#ef4444',
-              life: 1.6,
-              maxLife: 1.6
-            });
-            for (let k = 0; k < 14; k++) {
-              this.particles.push({
-                x: bb.x + (Math.random() - 0.5) * 50,
-                y: barrierY + (Math.random() - 0.5) * 12,
-                vx: (Math.random() - 0.5) * 120,
-                vy: (Math.random() - 0.5) * 120,
-                color: k % 2 === 0 ? '#ea580c' : '#71717a',
-                radius: 3,
-                life: 0.45,
-                maxLife: 0.45
-              });
-            }
-          }
-          continue;
-        }
-        // Nếu rào chắn đã vỡ (barrierBroken = true): Đạn bay xuyên qua bình thường!
-      }
-
-      // Đạn chạm căn cứ nhân vật -> Gây sát thương vào Khiên trước, hết khiên trừ vào Máu
-      if (bb.y >= this.height - 35) {
-        const bDmg = bb.damage || 12;
-        let absorbed = 0;
-        if (this.state.shield > 0) {
-          absorbed = Math.min(this.state.shield, bDmg);
-          this.state.shield -= absorbed;
-          this.state.hp -= (bDmg - absorbed);
-        } else {
-          this.state.hp -= bDmg;
-        }
-        sfx.hit();
-        this.damageTexts.push({
-          x: bb.x + (Math.random() * 20 - 10),
-          y: this.height - 45,
-          text: `-${Math.round(bDmg)} ${absorbed > 0 ? '🛡️' : '❤️'}`,
-          isCrit: false,
-          color: absorbed > 0 ? '#38bdf8' : '#ef4444',
-          life: 0.65,
-          maxLife: 0.65
-        });
-        for (let k = 0; k < 5; k++) {
-          this.particles.push({
-            x: bb.x,
-            y: this.height - 35,
-            vx: (Math.random() - 0.5) * 80,
-            vy: -Math.random() * 80,
-            color: bb.color,
-            radius: 2.5,
-            life: 0.25,
-            maxLife: 0.25
-          });
-        }
-        this.bossBullets.splice(i, 1);
-        if (this.state.hp <= 0) {
-          this.state.hp = 0;
-          this.state.isGameOver = true;
-          this.state.isPaused = true;
-          this.enemies = [];
-          this.bossBullets = [];
-          this.onDefeat(false);
-          return;
-        }
-        continue;
-      }
-
-      if (bb.y < -20 || bb.x < -20 || bb.x > this.width + 20) {
-        this.bossBullets.splice(i, 1);
-      }
-    }
-
-    // TỰ ĐỘNG ĐỒNG BỘ BOSS RAID BAR: Khi không có Boss sống thì LUÔN ẨN thanh Boss ngay lập tức
-    const raidBar = document.getElementById('boss-raid-bar');
-    if (raidBar) {
-      if (!activeBoss) {
-        if (!raidBar.classList.contains('hidden')) raidBar.classList.add('hidden');
-      } else {
-        raidBar.classList.remove('hidden');
-      }
-    }
-
-    // Update enemies
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
-      let curSpeed = e.speed;
-
-      // Xử lý hiệu ứng Choáng (Tesla) & Đóng Băng (Cryo Grenade)
-      if (e.stunTimer > 0) {
-        e.stunTimer -= dt;
-        curSpeed = 0;
-      } else if (e.freezeTimer > 0) {
-        e.freezeTimer -= dt;
-        curSpeed *= 0.35; // Làm chậm 65% khi bị đông cứng
-      }
-
-      // Xử lý hiệu ứng Cháy DoT (Flamethrower)
-      if (e.burnTimer > 0) {
-        e.burnTimer -= dt;
-        this.damageEnemy(e, (e.burnDmg || 12) * dt, false);
-      }
-
-      // ÁP DỤNG LÀM CHẬM CỘNG DỒN TỪ THANH CHẮN GAI (1 CÂY -> 80, 2 CÂY -> 64)
-      if (hasBarrier && e.y >= barrierY && Math.abs(e.y - barrierY) <= 35) {
-        curSpeed *= barrierCompoundSlow;
-        if (this.state.perkMultipliers.barrierThornDmg > 0) {
-          this.damageEnemy(e, this.state.perkMultipliers.barrierThornDmg * dt, false);
-        }
-      }
-
-      e.y += curSpeed * dt;
-      if (e.hitFlash > 0) e.hitFlash -= dt;
-
-      // Base reached
-      if (e.y >= this.height - 35) {
-        // YÊU CẦU QUAN TRỌNG:
-        // CHỈ DUY NHẤT BOSS CHÍNH (SIÊU TRÙM CUỐI) CHẠM VÀO MAIN -> LÚC ĐÓ MỚI THUA LUÔN!
-        if (e.isFinalBoss) {
-          this.state.hp = 0;
-          this.state.isGameOver = true;
-          this.state.isPaused = true;
-          this.enemies = [];
-          this.bossBullets = [];
-          sfx.explosion();
-          if (raidBar) raidBar.classList.add('hidden');
-          this.onDefeat(true); // isBossBreach = true -> Thua luôn!
-          return;
-        }
-
-        // CÁC QUÁI CÒN LẠI: Quái triệu hồi, quái thường hoặc mini-boss đều chỉ gây sát thương bình thường!
-        // Nhân vật hoàn toàn chịu được sát thương bằng Khiên và Máu!
-        let hitDmg = 10;
-        if (e.isSummoned) {
-          hitDmg = (e.type === 'mech_tank') ? 8 : 5; // Quái triệu hồi chỉ gây 5 - 8 damage nhẹ
-        } else if (e.isMiniBoss) {
-          hitDmg = 30; // Mini-boss chỉ gây 30 damage (nhân vật có 100 máu + 100 khiên vẫn chịu tốt)
-        } else if (e.type === 'mech_tank') {
-          hitDmg = 16;
-        } else {
-          hitDmg = 10;
-        }
-
-        // Bulletproof Vest DMG Reflection
-        const vestCount = this.state.backpackItems.filter(x => x.type === 'vest').length;
-        if (vestCount > 0) {
-          this.damageEnemy(e, hitDmg * vestCount * this.state.perkMultipliers.vestReflection);
-        }
-
-        if (this.enemies.includes(e)) {
-          if (this.state.shield > 0) {
-            const absorbed = Math.min(this.state.shield, hitDmg);
-            this.state.shield -= absorbed;
-            const leftOver = hitDmg - absorbed;
-            this.state.hp -= leftOver;
-          } else {
-            this.state.hp -= hitDmg;
-          }
-
-          sfx.explosion();
-          const remIdx = this.enemies.indexOf(e);
-          if (remIdx !== -1) this.enemies.splice(remIdx, 1);
-          this.enemiesRemaining = Math.max(0, (this.totalWaveEnemies - this.enemiesSpawned) + this.enemies.length);
-        }
-
-        if (this.state.hp <= 0) {
-          this.state.hp = 0;
-          this.state.isGameOver = true;
-          this.state.isPaused = true;
-          this.enemies = [];
-          this.bossBullets = [];
-          this.onDefeat(false);
-          return;
-        }
-
-        if (this.enemiesSpawned >= this.totalWaveEnemies && this.enemies.length === 0) {
-          if (!this.waveCleared) {
-            this.waveCleared = true;
-            this.onWaveClear();
-          }
-        }
-      }
-    }
-
-    // Update Projectiles
-    for (let i = this.projectiles.length - 1; i >= 0; i--) {
-      const p = this.projectiles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-
-      let hit = false;
-      for (let j = 0; j < this.enemies.length; j++) {
-        const e = this.enemies[j];
-        if (Math.hypot(p.x - e.x, p.y - e.y) <= e.radius + 8) {
-          hit = true;
-          this.damageEnemy(e, p.damage, p.isCrit);
-          this.projectiles.splice(i, 1);
-          break;
-        }
-      }
-
-      if (!hit && (p.y < -20 || p.x < -20 || p.x > this.width + 20)) {
-        this.projectiles.splice(i, 1);
-      }
-    }
-
-    // Update Drone pulse laser helper
-    const droneGears = this.state.backpackItems.filter(i => i.type === 'drone');
-    if (droneGears.length > 0 && this.enemies.length > 0) {
-      this.dronePulseTimer = (this.dronePulseTimer || 0) + dt;
-      if (this.dronePulseTimer >= 0.65) {
-        this.dronePulseTimer = 0;
-        const sorted = [...this.enemies].sort((a, b) => b.y - a.y);
-        const dTarget = sorted[0];
-        if (dTarget && dTarget.hp > 0) {
-          const dTier = droneGears[0].tier || 1;
-          const dDmg = 24 * Math.pow(1.5, dTier - 1);
-          this.laserBeams.push({
-            fromX: this.width / 2 + Math.cos(this.gameTime * 2.5) * 55,
-            fromY: this.height - 75 + Math.sin(this.gameTime * 2.5) * 20,
-            toX: dTarget.x,
-            toY: dTarget.y,
-            life: 0.12,
-            maxLife: 0.12,
-            damage: dDmg,
-            isCrit: false,
-            tier: dTier
-          });
-          this.damageEnemy(dTarget, dDmg, false);
-          sfx.playTone(680, 'sine', 0.05, 0.08);
-        }
-      }
-    }
-
-    // Update Placed Mines (Mìn Tự Động)
-    if (this.placedMines) {
-      for (let i = this.placedMines.length - 1; i >= 0; i--) {
-        const mine = this.placedMines[i];
-        let triggered = false;
-        for (const e of this.enemies) {
-          if (e.hp > 0 && Math.hypot(e.x - mine.x, e.y - mine.y) <= (mine.radius + e.radius)) {
-            triggered = true;
-            break;
-          }
-        }
-        if (triggered) {
-          this.enemies.forEach(e => {
-            if (e.hp > 0 && Math.hypot(e.x - mine.x, e.y - mine.y) <= 55) {
-              this.damageEnemy(e, mine.damage, false);
-            }
-          });
-          this.screenShake = 8;
-          sfx.explosion();
-          for (let p = 0; p < 16; p++) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 40 + Math.random() * 80;
-            this.particles.push({
-              x: mine.x,
-              y: mine.y,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              color: p % 2 === 0 ? '#ef4444' : '#f59e0b',
-              radius: 3 + Math.random() * 3,
-              life: 0.3,
-              maxLife: 0.3
-            });
-          }
-          this.placedMines.splice(i, 1);
-        }
-      }
-    }
-
-    // Update Cryo Grenade Lobs (Lựu Đạn Băng)
-    if (this.cryoGrenadeLobs) {
-      for (let i = this.cryoGrenadeLobs.length - 1; i >= 0; i--) {
-        const c = this.cryoGrenadeLobs[i];
-        c.elapsedTime += dt;
-        const progress = Math.min(1.0, c.elapsedTime / c.flightDuration);
-        c.currentX = c.startX + (c.targetX - c.startX) * progress;
-        c.currentY = c.startY + (c.targetY - c.startY) * progress - Math.sin(progress * Math.PI) * c.arcHeight;
-        c.rotation += 8 * dt;
-
-        if (progress >= 1.0) {
-          this.enemies.forEach(e => {
-            if (e.hp > 0 && Math.hypot(e.x - c.targetX, e.y - c.targetY) <= (c.aoeRadius + e.radius)) {
-              this.damageEnemy(e, c.damage, c.isCrit);
-              e.freezeTimer = 1.5;           // Đóng băng 1.5 giây
-              e.freezeVulnerability = 1.4;  // +40% sát thương nhận vào
-            }
-          });
-          sfx.playTone(720, 'sine', 0.1, 0.15);
-          for (let p = 0; p < 18; p++) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 30 + Math.random() * 90;
-            this.particles.push({
-              x: c.targetX,
-              y: c.targetY,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              color: p % 2 === 0 ? '#06b6d4' : '#e0f2fe',
-              radius: 3 + Math.random() * 3,
-              life: 0.35,
-              maxLife: 0.35
-            });
-          }
-          this.cryoGrenadeLobs.splice(i, 1);
-        }
-      }
-    }
-
-    // Update Mortar Shells (Súng Cối Hạng Nặng)
-    if (this.mortarShells) {
-      for (let i = this.mortarShells.length - 1; i >= 0; i--) {
-        const ms = this.mortarShells[i];
-        ms.elapsedTime += dt;
-        const progress = Math.min(1.0, ms.elapsedTime / ms.flightDuration);
-        ms.currentX = ms.startX + (ms.targetX - ms.startX) * progress;
-        ms.currentY = ms.startY + (ms.targetY - ms.startY) * progress - Math.sin(progress * Math.PI) * ms.arcHeight;
-        ms.rotation += 5 * dt;
-
-        if (progress >= 1.0) {
-          this.enemies.forEach(e => {
-            if (e.hp > 0 && Math.hypot(e.x - ms.targetX, e.y - ms.targetY) <= (ms.aoeRadius + e.radius)) {
-              this.damageEnemy(e, ms.damage, ms.isCrit);
-            }
-          });
-          this.screenShake = 12;
-          sfx.explosion();
-          for (let p = 0; p < 24; p++) {
-            const ang = Math.random() * Math.PI * 2;
-            const spd = 40 + Math.random() * 120;
-            this.particles.push({
-              x: ms.targetX,
-              y: ms.targetY,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
-              color: p % 3 === 0 ? '#ea580c' : (p % 2 === 0 ? '#facc15' : '#334155'),
-              radius: 4 + Math.random() * 4,
-              life: 0.45,
-              maxLife: 0.45
-            });
-          }
-          this.mortarShells.splice(i, 1);
-        }
-      }
-    }
-
-    // Update Tesla Lightning Bolts
-    if (this.teslaBolts) {
-      for (let i = this.teslaBolts.length - 1; i >= 0; i--) {
-        this.teslaBolts[i].life -= dt;
-        if (this.teslaBolts[i].life <= 0) this.teslaBolts.splice(i, 1);
-      }
-    }
-
-    // Update Molotov Lobs (YÊU CẦU: Quăng boom bay chậm hình cầu vồng, va chạm vùng chỉ định nổ lan ra 1 vùng)
-    for (let i = this.molotovLobs.length - 1; i >= 0; i--) {
-      const m = this.molotovLobs[i];
-      m.elapsedTime += dt;
-      const progress = Math.min(1.0, m.elapsedTime / m.flightDuration);
-
-      m.currentX = m.startX + (m.targetX - m.startX) * progress;
-      const linearY = m.startY + (m.targetY - m.startY) * progress;
-      m.currentY = linearY - m.arcHeight * Math.sin(progress * Math.PI);
-      m.rotation += dt * 10;
-
-      // Tia lửa khói khi chai bay trên không
-      if (Math.random() < 0.6) {
-        this.particles.push({
-          x: m.currentX + (Math.random() - 0.5) * 6,
-          y: m.currentY + (Math.random() - 0.5) * 6,
-          vx: (Math.random() - 0.5) * 20,
-          vy: -15 - Math.random() * 25,
-          color: Math.random() < 0.5 ? '#f97316' : '#ef4444',
-          radius: 2,
-          life: 0.25,
-          maxLife: 0.25
-        });
-      }
-
-      if (progress >= 1.0) {
-        sfx.explosion();
-        // Sát thương nổ lan AoE: Bán kính nổ lớn dần theo Tier và Lv
-        this.enemies.forEach(e => {
-          const d = Math.hypot(e.x - m.targetX, e.y - m.targetY);
-          if (d <= m.aoeRadius + e.radius) {
-            this.damageEnemy(e, m.damage, m.isCrit);
-          }
-        });
-
-        // Hiệu ứng bùng nổ lửa lan tỏa
-        for (let p = 0; p < 18; p++) {
-          const ang = Math.random() * Math.PI * 2;
-          const spd = 30 + Math.random() * 90;
-          this.particles.push({
-            x: m.targetX,
-            y: m.targetY,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd,
-            color: p % 2 === 0 ? '#ff4500' : '#f59e0b',
-            radius: 3 + Math.random() * 3,
-            life: 0.35,
-            maxLife: 0.35
-          });
-        }
-
-        // Tạo vũng lửa thiêu đốt dưới đất (Fire Zone kéo dài 2.5 giây)
-        this.fireZones.push({
-          x: m.targetX,
-          y: m.targetY,
-          radius: m.aoeRadius,
-          life: 2.5,
-          maxLife: 2.5,
-          damagePerSec: m.damage * 0.45,
-          tickTimer: 0,
-          tier: m.tier
-        });
-
-        this.molotovLobs.splice(i, 1);
-      }
-    }
-
-    // Update Ground Fire Zones (Vũng lửa thiêu đốt quái đi qua)
-    for (let i = this.fireZones.length - 1; i >= 0; i--) {
-      const fz = this.fireZones[i];
-      fz.life -= dt;
-      fz.tickTimer -= dt;
-
-      if (fz.tickTimer <= 0) {
-        fz.tickTimer = 0.28;
-        const tickDmg = fz.damagePerSec * 0.28;
-        this.enemies.forEach(e => {
-          const d = Math.hypot(e.x - fz.x, e.y - fz.y);
-          if (d <= fz.radius + e.radius) {
-            this.damageEnemy(e, tickDmg, false);
-          }
-        });
-      }
-
-      if (Math.random() < 0.4) {
-        const ang = Math.random() * Math.PI * 2;
-        const rad = Math.random() * (fz.radius * 0.8);
-        this.particles.push({
-          x: fz.x + Math.cos(ang) * rad,
-          y: fz.y + Math.sin(ang) * rad * 0.45,
-          vx: (Math.random() - 0.5) * 15,
-          vy: -20 - Math.random() * 30,
-          color: '#f97316',
-          radius: 2.2,
-          life: 0.3,
-          maxLife: 0.3
-        });
-      }
-
-      if (fz.life <= 0) {
-        this.fireZones.splice(i, 1);
-      }
-    }
-
-    // Particles
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-      pt.life -= dt;
-      if (pt.life <= 0) this.particles.splice(i, 1);
-    }
-
-    // Damage texts
-    for (let i = this.damageTexts.length - 1; i >= 0; i--) {
-      const t = this.damageTexts[i];
-      t.y -= 30 * dt;
-      t.life -= dt;
-      if (t.life <= 0) this.damageTexts.splice(i, 1);
-    }
-  }
-
-  render() {
-    this.clearCanvas();
-    this.renderCanvas(this.ctx);
-  }
-
-  // 2D CANVAS PIPELINE (PIXEL ART WEAPONS, PROJECTILES, MONSTERS & EFFECTS)
-  renderCanvas(ctx) {
-    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.drawDesertBackdrop === 'function') {
-      OutpostSprites.drawDesertBackdrop(ctx, this.width, this.height, this.gameTime || 0);
-    } else {
-      this.clearCanvas();
-    }
-    if (this.heroRecoil > 0) {
-      this.heroRecoil = Math.max(0, this.heroRecoil - 0.08);
-    }
-
-    // Defense Barrier (Spike Barricade with Virtual Shield & Recharge Bar)
-    const barrierItems = this.state.backpackItems.filter(i => i.type === 'barrier');
-    if (barrierItems.length > 0) {
-      const sortedBarriers = [...barrierItems].sort((a, b) => (b.tier || 1) - (a.tier || 1));
-      const maxTier = sortedBarriers[0].tier || 1;
-      const barY = this.height * 0.42;
-      const barW = this.width - 24;
-      const startX = 12;
-
-      ctx.save();
-      const isBroken = (this.barrierBroken === true);
-      const pal = typeof OutpostSprites !== 'undefined' ? OutpostSprites.getTierPalette(maxTier) : { primary: '#f59e0b', dark: '#78350f' };
-      const segW = 28;
-      const segCount = Math.ceil(barW / segW);
-      for (let s = 0; s < segCount; s++) {
-        const segX = startX + s * segW;
-        if (isBroken) {
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(segX + 2, barY - 2, segW - 8, 5);
-        } else {
-          ctx.fillStyle = '#334155';
-          ctx.fillRect(segX, barY - 3, segW - 2, 7);
-          ctx.fillStyle = pal.primary;
-          ctx.fillRect(segX + 2, barY - 1, segW - 6, 3);
-          ctx.beginPath();
-          ctx.moveTo(segX + segW * 0.5 - 3, barY - 3);
-          ctx.lineTo(segX + segW * 0.5, barY - 9);
-          ctx.lineTo(segX + segW * 0.5 + 3, barY - 3);
-          ctx.closePath();
-          ctx.fill();
-        }
-      }
-
-      const meterW = 130;
-      const meterX = (this.width - meterW) / 2;
-      const meterY = barY - 20;
-
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(meterX, meterY, meterW, 6);
-
-      if (!isBroken && this.barrierMaxShield > 0) {
-        const shieldPct = Math.max(0, Math.min(1.0, this.barrierShield / this.barrierMaxShield));
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(meterX + 1, meterY + 1, (meterW - 2) * shieldPct, 4);
-
-        ctx.font = 'bold 9px sans-serif';
-        ctx.fillStyle = '#38bdf8';
-        ctx.textAlign = 'center';
-        const armorLbl = typeof t === 'function'
-          ? t('battle.barrier_armor', `[BARRIER] ${Math.ceil(this.barrierShield)}/${this.barrierMaxShield}`, { cur: Math.ceil(this.barrierShield), max: this.barrierMaxShield })
-          : `[BARRIER] ${Math.ceil(this.barrierShield)}/${this.barrierMaxShield}`;
-        ctx.fillText(armorLbl, this.width / 2, meterY - 3);
-      } else if (isBroken) {
-        const rechargePct = Math.max(0, Math.min(1.0, (this.barrierRechargeTime - this.barrierRechargeTimer) / (this.barrierRechargeTime || 1)));
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(meterX + 1, meterY + 1, (meterW - 2) * rechargePct, 4);
-
-        ctx.font = 'bold 9px sans-serif';
-        ctx.fillStyle = '#fbbf24';
-        ctx.textAlign = 'center';
-        const secLeft = Math.ceil(this.barrierRechargeTimer);
-        const brokenLbl = typeof t === 'function'
-          ? t('battle.barrier_broken', `[BROKEN] Rebuilds in ${secLeft}s (Still slows)`, { sec: secLeft })
-          : `[BROKEN] Rebuilds in ${secLeft}s (Still slows)`;
-        ctx.fillText(brokenLbl, this.width / 2, meterY - 3);
-      }
-      ctx.restore();
-    }
-
-    // Ground Fire Zones
-    if (this.fireZones) {
-      this.fireZones.forEach(fz => {
-        const fAlpha = Math.min(1.0, fz.life / fz.maxLife);
-        ctx.save();
-        ctx.globalAlpha = fAlpha;
-
-        const radX = fz.radius;
-        const radY = fz.radius * 0.65;
-        const flicker = Math.sin((this.gameTime || 0) * 14 + fz.x) * 0.08;
-
-        const fireGrad = ctx.createRadialGradient(fz.x, fz.y, radX * 0.15, fz.x, fz.y, radX);
-        fireGrad.addColorStop(0, `rgba(254, 240, 138, ${0.55 + flicker})`);
-        fireGrad.addColorStop(0.55, 'rgba(249, 115, 22, 0.42)');
-        fireGrad.addColorStop(1, 'rgba(239, 68, 68, 0.05)');
-        ctx.fillStyle = fireGrad;
-        ctx.beginPath();
-        ctx.ellipse(fz.x, fz.y, radX, radY, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.restore();
-      });
-    }
-
-    // Animated Hero Commander & Steel Bunker
-    const heroX = this.width / 2;
-    const heroY = this.height - 35;
-    if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.drawHeroAndBunker === 'function') {
-      OutpostSprites.drawHeroAndBunker(ctx, heroX, heroY, this.gameTime || 0, this.heroRecoil || 0);
-    }
-
-    // RENDER LASER BEAMS: MÀU SẮC & KÍCH THƯỚC THAY ĐỔI THEO TIER (YÊU CẦU 5)
-    this.laserBeams.forEach(b => {
-      const alpha = Math.max(0.1, b.life / b.maxLife);
-      const bTier = b.tier || 1;
-      ctx.save();
-      ctx.lineCap = 'round';
-
-      let outerRgb = '56, 189, 248';
-      let midRgb = '14, 165, 233';
-      let coreHex = '#ffffff';
-
-      if (bTier >= 7) {
-        outerRgb = '251, 191, 36';
-        midRgb = '245, 158, 11';
-        coreHex = '#fef08a';
-      } else if (bTier >= 5) {
-        outerRgb = '239, 68, 68';
-        midRgb = '220, 38, 38';
-        coreHex = '#fecaca';
-      } else if (bTier >= 3) {
-        outerRgb = '168, 85, 247';
-        midRgb = '147, 51, 234';
-        coreHex = '#f3e8ff';
-      }
-
-      const outerW = Math.min(32, 12 + (bTier - 1) * 2.8);
-      const midW = Math.min(16, 5 + (bTier - 1) * 1.5);
-      const coreW = Math.min(8, 2 + (bTier - 1) * 0.8);
-
-      ctx.strokeStyle = `rgba(${outerRgb}, ${alpha * 0.45})`;
-      ctx.lineWidth = outerW;
-      ctx.beginPath();
-      ctx.moveTo(b.fromX, b.fromY);
-      ctx.lineTo(b.toX, b.toY);
-      ctx.stroke();
-
-      ctx.strokeStyle = `rgba(${midRgb}, ${alpha * 0.9})`;
-      ctx.lineWidth = midW;
-      ctx.beginPath();
-      ctx.moveTo(b.fromX, b.fromY);
-      ctx.lineTo(b.toX, b.toY);
-      ctx.stroke();
-
-      ctx.strokeStyle = coreHex;
-      ctx.lineWidth = coreW;
-      ctx.beginPath();
-      ctx.moveTo(b.fromX, b.fromY);
-      ctx.lineTo(b.toX, b.toY);
-      ctx.stroke();
-
-      ctx.restore();
-    });
-
-    // Render Projectiles (Clean Tier-Colored Bolts, Spinning Daggers & Tracers)
-    this.projectiles.forEach(p => {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      const tier = p.tier || 1;
-      const pal = typeof OutpostSprites !== 'undefined' ? OutpostSprites.getTierPalette(tier) : { primary: '#fbbf24', accent: '#ffffff', glow: '#f59e0b' };
-
-      if (p.type === 'bow') {
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
-        ctx.rotate(angle);
-        ctx.strokeStyle = pal.accent;
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 10);
-        ctx.lineTo(0, -10);
-        ctx.stroke();
-        ctx.fillStyle = pal.primary;
-        ctx.beginPath();
-        ctx.moveTo(0, -14);
-        ctx.lineTo(4, -7);
-        ctx.lineTo(-4, -7);
-        ctx.closePath();
-        ctx.fill();
-      } else if (p.type === 'dagger') {
-        const spr = this.getGearSpriteImg('dagger', tier);
-        p.spinAngle = (p.spinAngle || 0) + 0.38;
-        ctx.rotate(p.spinAngle);
-        if (spr && spr.complete && spr.naturalWidth > 0) {
-          ctx.drawImage(spr, -13, -13, 26, 26);
-        } else {
-          ctx.fillStyle = pal.primary;
-          ctx.fillRect(-3, -10, 6, 20);
-        }
-      } else if (p.type === 'firearm') {
-        const angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
-        ctx.rotate(angle);
-        ctx.strokeStyle = pal.glow;
-        ctx.lineWidth = 2 + Math.min(2, tier * 0.2);
-        ctx.beginPath();
-        ctx.moveTo(0, 2);
-        ctx.lineTo(0, 16);
-        ctx.stroke();
-        ctx.fillStyle = pal.accent;
-        ctx.beginPath();
-        ctx.ellipse(0, -3, 2.8, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = pal.primary;
-        ctx.fillRect(-4, -4, 8, 8);
-      }
-      ctx.restore();
-    });
-
-    // Render Placed Landmines
-    if (this.placedMines) {
-      this.placedMines.forEach(mine => {
-        ctx.save();
-        const mSpr = this.getGearSpriteImg('landmine', mine.tier || 1);
-        if (mSpr && mSpr.complete && mSpr.naturalWidth > 0) {
-          ctx.drawImage(mSpr, mine.x - 12, mine.y - 12, 24, 24);
-        } else {
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath();
-          ctx.arc(mine.x, mine.y, 8, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      });
-    }
-
-    // Render Tesla Bolts
-    if (this.teslaBolts) {
-      this.teslaBolts.forEach(tb => {
-        if (!tb.points || tb.points.length < 2) return;
-        ctx.save();
-        ctx.strokeStyle = '#c084fc';
-        ctx.lineWidth = 3;
-        ctx.shadowColor = '#a855f7';
-        ctx.shadowBlur = 10;
-        ctx.beginPath();
-        ctx.moveTo(tb.points[0].x, tb.points[0].y);
-        for (let p = 1; p < tb.points.length; p++) {
-          const p1 = tb.points[p - 1];
-          const p2 = tb.points[p];
-          const midX = (p1.x + p2.x) / 2 + (Math.random() - 0.5) * 20;
-          const midY = (p1.y + p2.y) / 2 + (Math.random() - 0.5) * 20;
-          ctx.lineTo(midX, midY);
-          ctx.lineTo(p2.x, p2.y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      });
-    }
-
-    // Render Cryo Grenade Lobs
-    if (this.cryoGrenadeLobs) {
-      this.cryoGrenadeLobs.forEach(c => {
-        ctx.save();
-        ctx.translate(c.currentX, c.currentY);
-        ctx.rotate(c.rotation);
-        const cSpr = this.getGearSpriteImg('cryo_grenade', c.tier || 1);
-        if (cSpr && cSpr.complete && cSpr.naturalWidth > 0) {
-          ctx.drawImage(cSpr, -14, -14, 28, 28);
-        } else {
-          ctx.fillStyle = '#06b6d4';
-          ctx.fillRect(-8, -8, 16, 16);
-        }
-        ctx.restore();
-      });
-    }
-
-    // Render Mortar Shells
-    if (this.mortarShells) {
-      this.mortarShells.forEach(ms => {
-        ctx.save();
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(ms.currentX, ms.targetY, 12, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.translate(ms.currentX, ms.currentY);
-        ctx.rotate(ms.rotation);
-        const msSpr = this.getGearSpriteImg('mortar', ms.tier || 1);
-        if (msSpr && msSpr.complete && msSpr.naturalWidth > 0) {
-          ctx.drawImage(msSpr, -15, -15, 30, 30);
-        } else {
-          ctx.fillStyle = '#f59e0b';
-          ctx.fillRect(-10, -10, 20, 20);
-        }
-        ctx.restore();
-      });
-    }
-
-    // Render Orbiting Drones
-    const activeDrones = this.state.backpackItems.filter(i => i.type === 'drone');
-    if (activeDrones.length > 0) {
-      activeDrones.forEach((dr, idx) => {
-        const droneAngle = (this.gameTime || 0) * 2.5 + (idx * Math.PI);
-        const drX = this.width / 2 + Math.cos(droneAngle) * 55;
-        const drY = this.height - 75 + Math.sin(droneAngle) * 20;
-        ctx.save();
-        const drSpr = this.getGearSpriteImg('drone', dr.tier || 1);
-        if (drSpr && drSpr.complete && drSpr.naturalWidth > 0) {
-          ctx.drawImage(drSpr, drX - 16, drY - 16, 32, 32);
-        } else {
-          ctx.fillStyle = '#3b82f6';
-          ctx.fillRect(drX - 10, drY - 10, 20, 20);
-        }
-        ctx.restore();
-      });
-    }
-
-    // Molotov Arc Lobs
-    if (this.molotovLobs) {
-      this.molotovLobs.forEach(m => {
-        ctx.save();
-        ctx.translate(m.currentX, m.currentY);
-        ctx.rotate(m.rotation);
-        const mTier = m.tier || 1;
-        const mSpr = this.getGearSpriteImg('molotov', mTier);
-        if (mSpr && mSpr.complete && mSpr.naturalWidth > 0) {
-          ctx.drawImage(mSpr, -14, -14, 28, 28);
-        }
-        ctx.restore();
-      });
-    }
-
-    // Render Animated Enemies & Stage Bosses
-    const curStage = (this.meta && this.meta.selectedStage ? this.meta.selectedStage : 1);
-    this.enemies.forEach(e => {
-      if (typeof OutpostSprites !== 'undefined' && typeof OutpostSprites.drawEnemy === 'function') {
-        OutpostSprites.drawEnemy(ctx, e, this.gameTime || 0, curStage);
-      }
-    });
-
-    // Render Enemy Projectiles
-    if (this.bossBullets) {
-      this.bossBullets.forEach(bb => {
-        ctx.save();
-        ctx.translate(bb.x, bb.y);
-        ctx.fillStyle = bb.color || '#ef4444';
-        ctx.beginPath();
-        ctx.arc(0, 0, bb.radius || 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(0, 0, (bb.radius || 6) * 0.45, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-    }
-
-    // Particles
-    this.particles.forEach(pt => {
-      ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.radius || 2, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    this.renderDamageTexts(ctx);
-  }
-
-  // FLOATING COMBAT DAMAGE TEXT RENDERER (HỖ TRỢ CRIT RỰC LỬA ĐỎ - CAM)
-  renderDamageTexts(ctx) {
-    if (!ctx) return;
-    this.damageTexts.forEach(t => {
-      ctx.save();
-      if (t.isDodge) {
-        ctx.font = 'bold 16px sans-serif';
-        ctx.fillStyle = '#38bdf8';
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 2.5;
-        ctx.textAlign = 'center';
-        ctx.strokeText(t.text, t.x, t.y);
-        ctx.fillText(t.text, t.x, t.y);
-      } else if (t.isCashText) {
-        ctx.font = '900 16px sans-serif';
-        ctx.fillStyle = '#22c55e'; // Xanh lá tiền tệ
-        ctx.strokeStyle = '#022c22';
-        ctx.lineWidth = 2.5;
-        ctx.textAlign = 'center';
-        ctx.strokeText(t.text, t.x, t.y);
-        ctx.fillText(t.text, t.x, t.y);
-      } else if (t.isCrit) {
-        // Yêu cầu 3: Không dùng chữ CRIT to đùng, chỉ đổi màu vàng cam rực & gắn icon nhỏ ✦
-        ctx.font = '900 15px sans-serif';
-        ctx.fillStyle = '#f59e0b'; // Vàng cam rực rỡ
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 2.0;
-        ctx.textAlign = 'center';
-        ctx.strokeText('✦ ' + t.text, t.x, t.y);
-        ctx.fillText('✦ ' + t.text, t.x, t.y);
-      } else if (t.color) {
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillStyle = t.color;
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 2.0;
-        ctx.textAlign = 'center';
-        ctx.strokeText(t.text, t.x, t.y);
-        ctx.fillText(t.text, t.x, t.y);
-      } else {
-        ctx.font = 'bold 13px sans-serif';
-        ctx.fillStyle = '#f1f5f9'; // Trắng sáng dịu mắt
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 2.0;
-        ctx.textAlign = 'center';
-        ctx.strokeText(t.text, t.x, t.y);
-        ctx.fillText(t.text, t.x, t.y);
-      }
-      ctx.restore();
-    });
-  }
-}
-
-// ==========================================
-// MAIN CONTROLLER & BACKPACK SYSTEM
-// ==========================================
-// ==========================================
-// WEAPON PROGRESSION BILINGUAL METADATA
-// ==========================================
-const WEAPON_PROGRESSION_I18N = {
-  vi: {
-    bow: {
-      stat1: 'Sát Thương Mũi Tên', stat2: 'Tốc Độ Giương Cung',
-      milestones: {
-        2: 'Mũi tên tích điện gây choáng nhẹ mục tiêu',
-        3: 'Tăng +25% tỉ lệ Bạo Kích xuyên giáp',
-        4: 'Bắn tỏa 3 mũi tên chùm cùng lúc',
-        5: 'Nỏ Thần Cyber Shenron (Max DMG)'
-      }
-    },
-    laser: {
-      stat1: 'Sát Thương Chùm Tia', stat2: 'Tần Suất Bắn',
-      milestones: {
-        2: 'Chùm tia siêu nhiệt xuyên giáp quái vật',
-        3: 'Tụ năng lượng xung kích bạo kích +18%',
-        4: 'Chùm Mega Laser kép quét 2 mục tiêu cùng lúc',
-        5: 'Pháo đài hạt nhân diệt thế (Max DMG)'
-      }
-    },
-    firearm: {
-      stat1: 'Sát Thương Đạn', stat2: 'Tốc Độ Xả Đạn',
-      milestones: {
-        2: 'Loạt bắn 3 viên (Burst Fire) dồn sát thương',
-        3: 'Đạn xuyên thấu nhiều mục tiêu cùng hàng',
-        4: 'Nòng đôi liên thanh (Twin Barrels +1 đạn)',
-        5: 'Súng máy Vulcan hủy diệt chiến trường'
-      }
-    },
-    dagger: {
-      stat1: 'Sát Thương Dao', stat2: 'Tốc Độ Vung Dao',
-      milestones: {
-        2: 'Đâm hiểm chí mạng x1.8 sát thương',
-        3: 'Vết cắt sâu gây xuất huyết liên tục',
-        4: 'Bão dao xoay 360° phản ứng tức thì',
-        5: 'Lưỡi hái sát thủ vô ảnh'
-      }
-    },
-    belt: {
-      stat1: 'Tăng Uy Lực Ô Kế', stat2: 'Phạm Vi Hiệu Ứng',
-      milestones: {
-        2: 'Kích hoạt thêm +6% sát thương lân cận',
-        3: 'Tiếp đạn thần tốc giảm 10% hồi chiêu',
-        4: 'Đạn bọc thép phá giáp quái vật',
-        5: 'Hộp tiếp đạn vô tận huyền thoại'
-      }
-    },
-    vest: {
-      stat1: 'Phản Sát Thương', stat2: 'Giảm Đòn Đánh',
-      milestones: {
-        2: 'Giảm 12% sát thương va chạm căn cứ',
-        3: 'Sóng xung kích đẩy lùi quái khi bị tấn công',
-        4: 'Khiên chấn động điện từ làm choáng',
-        5: 'Giáp phản lực Titan bất hoại'
-      }
-    },
-    shield: {
-      stat1: 'Dung Lượng Khiên', stat2: 'Tốc Độ Tự Hồi',
-      milestones: {
-        2: 'Tốc độ hồi khiên nhanh hơn 20%',
-        3: 'Lớp phủ nano chống tia laser quái',
-        4: 'Hồi ngay 15% khiên mỗi khi diệt Boss',
-        5: 'Trường lực phòng hộ tuyệt đối'
-      }
-    },
-    barrier: {
-      stat1: 'Máu Rào Chắn Gai', stat2: 'Sát Thương Phản Đòn',
-      milestones: {
-        2: 'Rào chắn gai thép tăng +30% HP',
-        3: 'Bẫy điện từ giật tê liệt quái vật chạm vào',
-        4: 'Gai titan xuyên thấu giáp quái vật',
-        5: 'Pháo đài rào chắn bất khả xâm phạm'
-      }
-    },
-    molotov: {
-      stat1: 'Sát Thương Vệt Lửa', stat2: 'Thời Gian Thiêu Đốt',
-      milestones: {
-        2: 'Vệt lửa cháy lan rộng thêm +1 ô',
-        3: 'Lửa địa ngục giảm 30% tốc độ chạy quái',
-        4: 'Nổ chùm 3 bình cocktail thiêu rụi màn hình',
-        5: 'Bão lửa hủy diệt tro tàn'
-      }
-    },
-    card: {
-      stat1: 'Tỉ Lệ Rớt Tiền', stat2: 'Kinh Nghiệm Thưởng',
-      milestones: {
-        2: 'Tăng +10% tiền vàng khi hạ quái',
-        3: 'Rút bài vận may nhận thêm 1 mảnh vũ khí',
-        4: 'Gấp đôi kinh nghiệm nhận được mỗi wave',
-        5: 'Lá bài quyền năng tối thượng'
-      }
-    }
-  },
-  en: {
-    bow: {
-      stat1: 'Arrow Damage', stat2: 'Draw Speed',
-      milestones: {
-        2: 'Electrified arrows briefly stun targets',
-        3: '+25% Armor-piercing Critical Strike chance',
-        4: 'Triple arrow spread burst barrage',
-        5: 'Cyber Shenron Crossbow (Max DMG)'
-      }
-    },
-    laser: {
-      stat1: 'Laser Beam Damage', stat2: 'Firing Frequency',
-      milestones: {
-        2: 'Thermal beam pierces through beast armor',
-        3: 'Kinetic charge increases critical chance +18%',
-        4: 'Twin Mega Laser sweeps 2 targets simultaneously',
-        5: 'Doomsday Nuclear Citadel (Max DMG)'
-      }
-    },
-    firearm: {
-      stat1: 'Bullet Damage', stat2: 'Rate of Fire',
-      milestones: {
-        2: 'Burst Fire (3 rounds) focused burst damage',
-        3: 'Penetrating rounds pierce through enemy row',
-        4: 'Twin Barrels (+1 extra projectile)',
-        5: 'Vulcan Gatling battlefield annihilator'
-      }
-    },
-    dagger: {
-      stat1: 'Dagger Damage', stat2: 'Swing Speed',
-      milestones: {
-        2: 'Fatal stab deals x1.8 critical damage',
-        3: 'Deep laceration inflicts stacking bleed',
-        4: '360° Whirlwind Blades instant counterattack',
-        5: 'Phantom Assassin Scythe'
-      }
-    },
-    belt: {
-      stat1: 'Adjacent ATK Boost', stat2: 'Effect Range',
-      milestones: {
-        2: 'Extra +6% damage to adjacent weapons',
-        3: 'Rapid reloader reduces cooldown by 10%',
-        4: 'Armor-piercing rounds shatter enemy defenses',
-        5: 'Legendary Infinite Ammo Box'
-      }
-    },
-    vest: {
-      stat1: 'Damage Reflection', stat2: 'Damage Reduction',
-      milestones: {
-        2: 'Reduces base collision damage by 12%',
-        3: 'Kinetic shockwave repels assaulting beasts',
-        4: 'Electromagnetic pulse stuns attacking beasts',
-        5: 'Invulnerable Titan Reactive Armor'
-      }
-    },
-    shield: {
-      stat1: 'Shield Capacity', stat2: 'Recharge Rate',
-      milestones: {
-        2: 'Shield recharge rate increased by 20%',
-        3: 'Nano coating defuses enemy plasma beams',
-        4: 'Instantly restores 15% shield on Boss kill',
-        5: 'Absolute Aegis Forcefield'
-      }
-    },
-    barrier: {
-      stat1: 'Spiked Barrier HP', stat2: 'Retaliation Damage',
-      milestones: {
-        2: 'Reinforced steel spikes increase HP by +30%',
-        3: 'Electromagnetic field shocks touching beasts',
-        4: 'Titanium thorns pierce monster armor',
-        5: 'Impenetrable Bastion Wall'
-      }
-    },
-    molotov: {
-      stat1: 'Flame Patch Damage', stat2: 'Burn Duration',
-      milestones: {
-        2: 'Fire trail spreads +1 tile wider',
-        3: 'Hellfire slows beast movement speed by 30%',
-        4: 'Cluster cocktail explosion blankets combat area',
-        5: 'Ashen Cataclysm Firestorm'
-      }
-    },
-    card: {
-      stat1: 'Gold Drop Rate', stat2: 'Bonus EXP',
-      milestones: {
-        2: '+10% gold coins earned from beast kills',
-        3: 'Lucky draw grants +1 bonus weapon shard',
-        4: 'Doubles match EXP earned per wave',
-        5: 'Omnipotent Ace of Destiny'
-      }
-    }
-  }
-};
-
 
 class AppController {
   constructor() {
@@ -5025,7 +440,20 @@ class AppController {
     this.renderBattleTabLoadout();
     this.renderLobbyArsenal();
     this.renderMilestoneProgress();
+    if (typeof this.renderDailyBadge === 'function') this.renderDailyBadge();
     this.renderRankTab();
+  }
+
+  renderDailyBadge() {
+    const badge = document.getElementById('daily-btn-badge');
+    if (!badge || !this.meta || typeof this.meta.getUnclaimedDailyCount !== 'function') return;
+    const count = this.meta.getUnclaimedDailyCount();
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
   }
 
     // --- CỘT MỐC TIẾN TRÌNH CHIẾN TRƯỜNG (YÊU CẦU 4: BỎ MÙA, THEO MÀN & DIỆT QUÁI/BOSS) ---
@@ -5068,7 +496,104 @@ class AppController {
     }
   }
 
-    openMilestonesModal() {
+    openDailyModal() {
+    if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
+    const modal = document.getElementById('modal-daily-quests');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    this.renderDailyModal();
+    sfx.playTone(420, 'sine', 0.06, 0.08);
+  }
+
+  renderDailyModal() {
+    if (!this.meta || typeof this.meta.ensureDailyReset !== 'function') return;
+    this.meta.ensureDailyReset();
+
+    const loginGrid = document.getElementById('daily-login-grid');
+    if (loginGrid) {
+      loginGrid.innerHTML = '';
+      const rewards = this.meta.getDailyLoginRewards();
+      const canClaim = this.meta.canClaimLoginToday();
+      const streak = this.meta.daily.loginStreak || 0;
+      const activeIdx = canClaim ? (streak % 7) : -1;
+
+      rewards.forEach((rw, idx) => {
+        const isClaimed = idx < streak;
+        const isToday = idx === activeIdx;
+        const card = document.createElement('div');
+        card.className = `daily-day-card${isClaimed ? ' claimed' : ''}${isToday ? ' active-today' : ''}`;
+        const dayLbl = typeof t === 'function' ? t('daily.day_n', `Day ${rw.day}`, { d: rw.day }) : `Day ${rw.day}`;
+        const rwUnit = typeof t === 'function' ? t('daily.rw_' + rw.type, rw.type) : rw.type;
+        const statusTxt = isClaimed
+          ? (typeof t === 'function' ? t('daily.claimed', 'Claimed') : 'Claimed')
+          : (isToday ? (typeof t === 'function' ? t('daily.tap_claim', 'Claim') : 'Claim') : `+${rw.amount}`);
+        card.innerHTML = `
+          <div class="dd-day">${dayLbl}</div>
+          <div class="dd-amount">+${rw.amount} ${rwUnit}</div>
+          <div class="dd-status">${statusTxt}</div>
+        `;
+        if (isToday) {
+          card.onclick = () => {
+            const res = this.meta.claimLoginDay();
+            if (res) {
+              this.showToast(typeof t === 'function' ? t('toast.daily_login_claimed', `Day ${res.day} Check-In: +${res.amount}!`, { d: res.day, amount: res.amount }) : `Day ${res.day} Check-In: +${res.amount}!`);
+              this.renderLobby();
+              this.renderDailyModal();
+            }
+          };
+        }
+        loginGrid.appendChild(card);
+      });
+    }
+
+    const questsList = document.getElementById('daily-quests-list');
+    if (questsList) {
+      questsList.innerHTML = '';
+      const quests = this.meta.getDailyQuestsConfig();
+      const progress = this.meta.daily.dailyProgress || {};
+      const claimedIds = this.meta.daily.claimedDailyIds || [];
+
+      quests.forEach(q => {
+        const cur = Math.min(q.target, progress[q.metric] || 0);
+        const pct = Math.min(100, Math.round((cur / q.target) * 100));
+        const isDone = cur >= q.target;
+        const isClaimed = claimedIds.includes(q.id);
+        const titleTxt = typeof t === 'function' ? t(`daily.quest_${q.metric}`, `${q.metric} (${q.target})`, { target: q.target }) : `${q.metric} (${q.target})`;
+        const rwUnit = typeof t === 'function' ? t('daily.rw_' + q.rewardType, q.rewardType) : q.rewardType;
+
+        const row = document.createElement('div');
+        row.className = `daily-quest-row${isDone ? ' ready' : ''}${isClaimed ? ' claimed' : ''}`;
+        row.innerHTML = `
+          <div class="dq-info">
+            <div class="dq-title">${titleTxt}</div>
+            <div class="dq-progress-wrap">
+              <div class="dq-progress-bar"><div class="dq-progress-fill" style="width:${pct}%"></div></div>
+              <span class="dq-progress-txt">${cur}/${q.target}</span>
+            </div>
+          </div>
+          <button class="btn dq-claim-btn" ${(!isDone || isClaimed) ? 'disabled' : ''}>
+            ${isClaimed
+              ? (typeof t === 'function' ? t('daily.claimed', 'Claimed') : 'Claimed')
+              : `+${q.rewardAmount} ${rwUnit}`}
+          </button>
+        `;
+        const btn = row.querySelector('.dq-claim-btn');
+        if (btn && isDone && !isClaimed) {
+          btn.onclick = () => {
+            const res = this.meta.claimDailyQuest(q.id);
+            if (res) {
+              this.showToast(typeof t === 'function' ? t('toast.daily_quest_claimed', `Quest reward: +${res.rewardAmount}!`, { amount: res.rewardAmount }) : `Quest reward: +${res.rewardAmount}!`);
+              this.renderLobby();
+              this.renderDailyModal();
+            }
+          };
+        }
+        questsList.appendChild(row);
+      });
+    }
+  }
+
+  openMilestonesModal() {
     if (typeof applyLanguageToDOM === 'function') applyLanguageToDOM();
     const modal = document.getElementById('modal-milestones');
     if (!modal) return;
@@ -5904,10 +1429,12 @@ class AppController {
     this.run.backpackItems.forEach(item => {
       const card = document.createElement('div');
       const isSynergized = backpackSynergies.activeItemUids && backpackSynergies.activeItemUids.has(item.uid);
-      card.className = `bp-item-card tier-${Math.min(10, item.tier)}${isSynergized ? ' has-synergy' : ''}`;
       const gDefRender = GEAR_TYPES[item.type];
-      const renderW = gDefRender ? gDefRender.w : (item.w || 1);
-      const renderH = gDefRender ? gDefRender.h : (item.h || 1);
+      const renderW = item.w || (gDefRender ? gDefRender.w : 1);
+      const renderH = item.h || (gDefRender ? gDefRender.h : 1);
+      const isRotated = !!(item.rotated || (gDefRender && renderW !== gDefRender.w));
+      const isEvolved = !!(gDefRender && gDefRender.isEvolved);
+      card.className = `bp-item-card tier-${Math.min(10, item.tier)}${isSynergized ? ' has-synergy' : ''}${isRotated ? ' is-rotated' : ''}${isEvolved ? ' is-evolved' : ''}`;
       card.style.gridColumn = `${item.c + 1} / span ${renderW}`;
       card.style.gridRow = `${item.r + 1} / span ${renderH}`;
 
@@ -6019,15 +1546,18 @@ class AppController {
       let currentHoverTarget = null;
       let isHoveringSell = false;
 
-      // ALWAYS use canonical w/h from GEAR_TYPES to prevent stale size bugs
+      // Use item instance w/h first to preserve player rotation, fallback to GEAR_TYPES
       const gearDef = (!itemData.isLand && itemData.type) ? GEAR_TYPES[itemData.type] : null;
+      const dragW = itemData.w || (gearDef ? gearDef.w : 1);
+      const dragH = itemData.h || (gearDef ? gearDef.h : 1);
       const dragObj = {
         source: source,
         slotIndex: slotIndex,
         stashIndex: (source === 'stash') ? slotIndex : undefined,
         item: itemData,
-        w: gearDef ? gearDef.w : (itemData.w || 1),
-        h: gearDef ? gearDef.h : (itemData.h || 1),
+        w: dragW,
+        h: dragH,
+        rotated: !!(itemData.rotated || (gearDef && dragW !== gearDef.w)),
         isLand: itemData.isLand || false
       };
 
@@ -6070,10 +1600,12 @@ class AppController {
           const cellH = boardRect.height / 7;
           ghostW = Math.max(46, Math.round(cellW * dragObj.w));
           ghostH = Math.max(46, Math.round(cellH * dragObj.h));
+          dragObj._ghostW = ghostW;
+          dragObj._ghostH = ghostH;
 
           // Create floating drag ghost centered on cursor
           this.ghostAvatar = document.createElement('div');
-          this.ghostAvatar.className = `floating-drag-ghost tier-${itemData.tier || 1}`;
+          this.ghostAvatar.className = `floating-drag-ghost tier-${itemData.tier || 1}${dragObj.rotated ? ' is-rotated' : ''}`;
           this.ghostAvatar.style.width = `${ghostW}px`;
           this.ghostAvatar.style.height = `${ghostH}px`;
           this.ghostAvatar.innerHTML = getGearSVG(itemData.isLand ? 'land' : itemData.type, itemData.tier || 1, itemData.isLand);
@@ -6085,8 +1617,10 @@ class AppController {
 
         if (isDragging && this.ghostAvatar) {
           // Keep ghost centered cleanly under cursor/touch
-          this.ghostAvatar.style.left = `${moveEvent.clientX - ghostW / 2}px`;
-          this.ghostAvatar.style.top = `${moveEvent.clientY - ghostH / 2}px`;
+          const gw = dragObj._ghostW || ghostW;
+          const gh = dragObj._ghostH || ghostH;
+          this.ghostAvatar.style.left = `${moveEvent.clientX - gw / 2}px`;
+          this.ghostAvatar.style.top = `${moveEvent.clientY - gh / 2}px`;
 
           // Grid hover check with touch coordinates
           const boardRect = this.backpackGridBoard.getBoundingClientRect();
@@ -6153,15 +1687,21 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           if (source === 'shop') {
             document.querySelectorAll('.shop-item-slot').forEach(s => s.classList.remove('is-selected'));
             element.classList.add('is-selected');
-            const gName = dragObj.isLand ? dragObj.item.name : (GEAR_TYPES[dragObj.item.type]?.name || '');
+            const gName = dragObj.isLand ? getLandTileName(dragObj.item) : (typeof t === 'function' ? t('gear.' + dragObj.item.type + '.name', GEAR_TYPES[dragObj.item.type]?.name || '') : (GEAR_TYPES[dragObj.item.type]?.name || ''));
             const selMsg = typeof t === 'function'
-        ? t('toast.gear_selected_hint', `👉 Selected ${gName}: Tap cell in suitcase or drag to equip!`, { name: gName })
-        : `👉 Selected ${gName}: Tap cell in suitcase or drag to equip!`;
+        ? t('toast.gear_selected_hint', `Selected ${gName}: Tap cell in suitcase or drag to equip!`, { name: gName })
+        : `Selected ${gName}: Tap cell in suitcase or drag to equip!`;
       this.showToast(selMsg);
           } else {
             if (!dragObj.isLand && GEAR_TYPES[dragObj.item.type]) {
               const g = GEAR_TYPES[dragObj.item.type];
-              this.showToast(typeof t === 'function' ? t('toast.gear_tip', `${g.name} ★${dragObj.item.tier || 1}: ${g.desc}`, { name: g.name, tier: dragObj.item.tier || 1, desc: g.desc }) : `${g.name} ★${dragObj.item.tier || 1}: ${g.desc}`);
+              if (source === 'backpack' && dragObj.w !== dragObj.h) {
+                this.rotateBackpackItem(dragObj.item);
+              } else {
+                const gDisplayName = typeof t === 'function' ? t('gear.' + dragObj.item.type + '.name', g.name) : g.name;
+                const gDisplayDesc = typeof t === 'function' ? t('gear.' + dragObj.item.type + '.desc', g.desc) : g.desc;
+                this.showToast(typeof t === 'function' ? t('toast.gear_tip', `${gDisplayName} ★${dragObj.item.tier || 1}: ${gDisplayDesc}`, { name: gDisplayName, tier: dragObj.item.tier || 1, desc: gDisplayDesc }) : `${gDisplayName} ★${dragObj.item.tier || 1}: ${gDisplayDesc}`);
+              }
             }
           }
           return;
@@ -6213,6 +1753,78 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
     };
   }
 
+  canPlaceRectInBackpack(r0, c0, w0, h0, ignoreUids = []) {
+    if (r0 < 0 || c0 < 0 || r0 + h0 > 7 || c0 + w0 > 7) return false;
+    for (let dr = 0; dr < h0; dr++) {
+      for (let dc = 0; dc < w0; dc++) {
+        if (!this.run.gridUnlocked[(r0 + dr) * 7 + (c0 + dc)]) return false;
+      }
+    }
+    for (const other of this.run.backpackItems) {
+      if (ignoreUids.includes(other.uid)) continue;
+      const ow = other.w || GEAR_TYPES[other.type]?.w || 1;
+      const oh = other.h || GEAR_TYPES[other.type]?.h || 1;
+      const overlaps = !(r0 + h0 <= other.r || other.r + oh <= r0 || c0 + w0 <= other.c || other.c + ow <= c0);
+      if (overlaps) return false;
+    }
+    return true;
+  }
+
+  rotateBackpackItem(item) {
+    if (!item || !this.run) return false;
+    const gDef = GEAR_TYPES[item.type];
+    const curW = item.w || (gDef ? gDef.w : 1);
+    const curH = item.h || (gDef ? gDef.h : 1);
+    if (curW === curH) return false;
+    const newW = curH;
+    const newH = curW;
+    const offsets = [[0, 0], [0, -1], [-1, 0], [0, 1], [1, 0]];
+    for (const [dr, dc] of offsets) {
+      const nr = item.r + dr;
+      const nc = item.c + dc;
+      if (this.canPlaceRectInBackpack(nr, nc, newW, newH, [item.uid])) {
+        item.r = nr;
+        item.c = nc;
+        item.w = newW;
+        item.h = newH;
+        item.rotated = !item.rotated;
+        sfx.playTone(520, 'sine', 0.06, 0.09);
+        const gName = typeof t === 'function' ? t('gear.' + item.type + '.name', gDef?.name || item.type) : (gDef?.name || item.type);
+        this.showToast(typeof t === 'function' ? t('toast.rotated_gear', `Rotated ${gName} (${newW}x${newH})`, { name: gName, size: `${newW}x${newH}` }) : `Rotated ${gName} (${newW}x${newH})`);
+        this.renderBackpack();
+        return true;
+      }
+    }
+    sfx.playTone(180, 'sawtooth', 0.1, 0.1);
+    this.showToast(typeof t === 'function' ? t('toast.rotate_blocked', 'Not enough unlocked space to rotate here!') : 'Not enough unlocked space to rotate here!');
+    return false;
+  }
+
+  rotateActiveDrag() {
+    if (!this.dragItem || this.dragItem.isLand) return false;
+    const d = this.dragItem;
+    if (d.w === d.h) return false;
+    const nw = d.h;
+    const nh = d.w;
+    d.w = nw;
+    d.h = nh;
+    d.rotated = !d.rotated;
+    if (this.ghostAvatar && this.backpackGridBoard) {
+      const boardRect = this.backpackGridBoard.getBoundingClientRect();
+      const cellW = boardRect.width / 7;
+      const cellH = boardRect.height / 7;
+      const gw = Math.max(46, Math.round(cellW * d.w));
+      const gh = Math.max(46, Math.round(cellH * d.h));
+      d._ghostW = gw;
+      d._ghostH = gh;
+      this.ghostAvatar.style.width = `${gw}px`;
+      this.ghostAvatar.style.height = `${gh}px`;
+      this.ghostAvatar.classList.toggle('is-rotated', !!d.rotated);
+    }
+    sfx.playTone(520, 'sine', 0.05, 0.08);
+    return true;
+  }
+
   highlightBackpackHover(rootR, rootC, dragObj) {
     this.clearBackpackHighlights();
     const w = dragObj.w;
@@ -6246,12 +1858,19 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
     } else {
       const movingItem = dragObj.item;
 
-      // Ưu tiên phát hiện mục tiêu Ghép Sao trực tiếp
+      // Priority 1 & 2: Direct Merge or Cross-Gear Evolution Fusion
       let directMergeTarget = null;
+      let directFusionTarget = null;
+      const canFuseFn = (typeof findFusionRecipe === 'function');
+
       if (dragObj.currentTouchRow >= 0 && dragObj.currentTouchRow < 7 && dragObj.currentTouchCol >= 0 && dragObj.currentTouchCol < 7) {
         const direct = this.getBackpackItemAt(dragObj.currentTouchRow, dragObj.currentTouchCol);
-        if (direct && direct.uid !== movingItem.uid && direct.type === movingItem.type && direct.tier === movingItem.tier && direct.tier < 10) {
-          directMergeTarget = direct;
+        if (direct && direct.uid !== movingItem.uid) {
+          if (direct.type === movingItem.type && direct.tier === movingItem.tier && direct.tier < 10) {
+            directMergeTarget = direct;
+          } else if (canFuseFn && findFusionRecipe(movingItem.type, movingItem.tier || 1, direct.type, direct.tier || 1)) {
+            directFusionTarget = direct;
+          }
         }
       }
 
@@ -6277,14 +1896,30 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         const matchOcc = occupiedItems.find(o => o.type === movingItem.type && o.tier === movingItem.tier && o.tier < 10);
         if (matchOcc) directMergeTarget = matchOcc;
       }
+      if (!directMergeTarget && !directFusionTarget && canFuseFn) {
+        const fuseOcc = occupiedItems.find(o => findFusionRecipe(movingItem.type, movingItem.tier || 1, o.type, o.tier || 1));
+        if (fuseOcc) directFusionTarget = fuseOcc;
+      }
 
       if (directMergeTarget) {
-        const tow = GEAR_TYPES[directMergeTarget.type]?.w || directMergeTarget.w || 1;
-        const toh = GEAR_TYPES[directMergeTarget.type]?.h || directMergeTarget.h || 1;
+        const tow = directMergeTarget.w || GEAR_TYPES[directMergeTarget.type]?.w || 1;
+        const toh = directMergeTarget.h || GEAR_TYPES[directMergeTarget.type]?.h || 1;
         for (let dr = 0; dr < toh; dr++) {
           for (let dc = 0; dc < tow; dc++) {
             const cell = this.getBpCell(directMergeTarget.r + dr, directMergeTarget.c + dc);
             if (cell) cell.classList.add('highlight-merge');
+          }
+        }
+        return;
+      }
+
+      if (directFusionTarget) {
+        const fow = directFusionTarget.w || GEAR_TYPES[directFusionTarget.type]?.w || 1;
+        const foh = directFusionTarget.h || GEAR_TYPES[directFusionTarget.type]?.h || 1;
+        for (let dr = 0; dr < foh; dr++) {
+          for (let dc = 0; dc < fow; dc++) {
+            const cell = this.getBpCell(directFusionTarget.r + dr, directFusionTarget.c + dc);
+            if (cell) cell.classList.add('highlight-fusion');
           }
         }
         return;
@@ -6410,6 +2045,65 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
 
   // --- DROP & MOVE / MERGE / SWAP LOGIC ---
   // --- AIRTIGHT BACKPACK DROP & MOVE / MERGE / SWAP (KHÔNG BAO GIỜ BỊ ĐÈ Ô - YÊU CẦU 2 & 5) ---
+  tryExecuteFusion(targetItem, dragObj) {
+    if (!targetItem || !dragObj || !dragObj.item || typeof findFusionRecipe !== 'function') return false;
+    const movingItem = dragObj.item;
+    const recipe = findFusionRecipe(movingItem.type, movingItem.tier || 1, targetItem.type, targetItem.tier || 1);
+    if (!recipe) return false;
+    const evolvedCfg = GEAR_TYPES[recipe.result];
+    if (!evolvedCfg) return false;
+
+    const ew = evolvedCfg.w || 1;
+    const eh = evolvedCfg.h || 1;
+    const ignoreUids = [targetItem.uid];
+    if (dragObj.source === 'backpack' && movingItem.uid) ignoreUids.push(movingItem.uid);
+
+    const offsets = [[0, 0], [0, -1], [-1, 0], [-1, -1], [0, 1], [1, 0]];
+    let fitPos = null;
+    for (const [dr, dc] of offsets) {
+      const nr = targetItem.r + dr;
+      const nc = targetItem.c + dc;
+      if (this.canPlaceRectInBackpack(nr, nc, ew, eh, ignoreUids)) {
+        fitPos = { r: nr, c: nc };
+        break;
+      }
+    }
+    if (!fitPos) {
+      sfx.playTone(180, 'sawtooth', 0.12, 0.12);
+      this.showToast(typeof t === 'function' ? t('toast.fusion_no_space', 'Not enough unlocked space in suitcase for evolved weapon!') : 'Not enough unlocked space in suitcase for evolved weapon!');
+      return 'blocked';
+    }
+
+    targetItem.type = recipe.result;
+    targetItem.tier = Math.min(10, recipe.resultTier);
+    targetItem.r = fitPos.r;
+    targetItem.c = fitPos.c;
+    targetItem.w = ew;
+    targetItem.h = eh;
+    targetItem.rotated = false;
+
+    if (dragObj.source === 'backpack') {
+      this.run.backpackItems = this.run.backpackItems.filter(x => x.uid !== movingItem.uid);
+    } else if (dragObj.source === 'shop') {
+      const sIdx = dragObj.slotIndex !== undefined ? dragObj.slotIndex : (dragObj.item?.slotIndex ?? 0);
+      this.run.shopSlots[sIdx] = null;
+    } else if (dragObj.source === 'stash') {
+      this.run.stashSlots[dragObj.stashIndex] = null;
+    }
+
+    if (this.meta && typeof this.meta.trackDaily === 'function') {
+      this.meta.trackDaily('merges', 1);
+      this.meta.save();
+    }
+    this.run.recalculateStats();
+    sfx.victory();
+    if (navigator.vibrate) { try { navigator.vibrate([50, 30, 80]); } catch (e) {} }
+    const eName = typeof t === 'function' ? t('gear.' + evolvedCfg.id + '.name', evolvedCfg.name) : evolvedCfg.name;
+    this.showToast(typeof t === 'function' ? t('toast.fused_gear', `Evolved into ${eName} ★${targetItem.tier}!`, { name: eName, tier: targetItem.tier }) : `Evolved into ${eName} ★${targetItem.tier}!`);
+    this.renderBackpack();
+    return true;
+  }
+
   handleDropToBackpack(rootR, rootC, dragObj) {
     const w = dragObj.w;
     const h = dragObj.h;
@@ -6482,33 +2176,39 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
     // B. WEAPON / GEAR PLACEMENT WITH SMART DIRECT MERGE
     const movingItem = dragObj.item;
 
-    // --- ƯU TIÊN SỐ 1: GHÉP SAO THÔNG MINH (SMART DIRECT MERGE) ---
-    // Người chơi chạm/thả trực tiếp hoặc chạm mép vào trang bị cùng loại & cùng sao -> Hợp nhất ngay!
+    // --- ƯU TIÊN SỐ 1: GHÉP SAO THÔNG MINH & TIẾN HÓA VŨ KHÍ (SMART MERGE + FUSION) ---
     let mergeTarget = null;
+    let fusionTarget = null;
+    const hasFusionFn = typeof findFusionRecipe === 'function';
 
     if (dragObj.touchRow >= 0 && dragObj.touchRow < 7 && dragObj.touchCol >= 0 && dragObj.touchCol < 7) {
       const directItem = this.getBackpackItemAt(dragObj.touchRow, dragObj.touchCol);
-      if (directItem && directItem.uid !== movingItem.uid && directItem.type === movingItem.type && directItem.tier === movingItem.tier && directItem.tier < 10) {
-        mergeTarget = directItem;
+      if (directItem && directItem.uid !== movingItem.uid) {
+        if (directItem.type === movingItem.type && directItem.tier === movingItem.tier && directItem.tier < 10) {
+          mergeTarget = directItem;
+        } else if (hasFusionFn && findFusionRecipe(movingItem.type, movingItem.tier || 1, directItem.type, directItem.tier || 1)) {
+          fusionTarget = directItem;
+        }
       }
     }
 
     if (!mergeTarget) {
       for (const other of this.run.backpackItems) {
         if (other.uid === movingItem.uid) continue;
+        const ow = other.w || GEAR_TYPES[other.type]?.w || 1;
+        const oh = other.h || GEAR_TYPES[other.type]?.h || 1;
+        const overlaps = !(
+          rootR + h <= other.r ||
+          other.r + oh <= rootR ||
+          rootC + w <= other.c ||
+          other.c + ow <= rootC
+        );
+        if (!overlaps) continue;
         if (other.type === movingItem.type && other.tier === movingItem.tier && other.tier < 10) {
-          const ow = GEAR_TYPES[other.type]?.w || other.w || 1;
-          const oh = GEAR_TYPES[other.type]?.h || other.h || 1;
-          const overlaps = !(
-            rootR + h <= other.r ||
-            other.r + oh <= rootR ||
-            rootC + w <= other.c ||
-            other.c + ow <= rootC
-          );
-          if (overlaps) {
-            mergeTarget = other;
-            break;
-          }
+          mergeTarget = other;
+          break;
+        } else if (!fusionTarget && hasFusionFn && findFusionRecipe(movingItem.type, movingItem.tier || 1, other.type, other.tier || 1)) {
+          fusionTarget = other;
         }
       }
     }
@@ -6523,14 +2223,23 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
       } else if (dragObj.source === 'stash') {
         this.run.stashSlots[dragObj.stashIndex] = null;
       }
+      if (this.meta && typeof this.meta.trackDaily === 'function') {
+        this.meta.trackDaily('merges', 1);
+        this.meta.save();
+      }
       sfx.merge();
       if (navigator.vibrate) { try { navigator.vibrate([40, 30, 60]); } catch(e){} }
       const gName = typeof t === 'function' ? t('gear.' + mergeTarget.type + '.name', GEAR_TYPES[mergeTarget.type]?.name || mergeTarget.type) : (GEAR_TYPES[mergeTarget.type]?.name || mergeTarget.type);
-      const mergeMsg = typeof t === 'function' ? t('toast.merged_gear', '✨ Merged ' + gName + ' to ★' + mergeTarget.tier + '!', { name: gName, tier: mergeTarget.tier }) : '✨ Hợp nhất ' + gName + ' lên ★' + mergeTarget.tier + '!';
+      const mergeMsg = typeof t === 'function' ? t('toast.merged_gear', 'Merged ' + gName + ' to ★' + mergeTarget.tier + '!', { name: gName, tier: mergeTarget.tier }) : 'Merged ' + gName + ' to ★' + mergeTarget.tier + '!';
       this.showToast(mergeMsg);
       if (this.gtutActive && (this.gtutStep === 3 || this.gtutStep === 4)) setTimeout(() => this.setGameplayTutorialStep(5), 100);
       this.renderBackpack();
       return;
+    }
+
+    if (fusionTarget) {
+      const fRes = this.tryExecuteFusion(fusionTarget, dragObj);
+      if (fRes === true || fRes === 'blocked') return;
     }
 
     // 1. Kiểm tra toàn bộ ô của vùng đặt mới: phải nằm trong 0..6 và ĐÃ MỞ KHÓA
@@ -6550,8 +2259,8 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
     const conflictingItems = [];
     for (const other of this.run.backpackItems) {
       if (dragObj.source === 'backpack' && other.uid === movingItem.uid) continue;
-      const ow = GEAR_TYPES[other.type]?.w || other.w || 1;
-      const oh = GEAR_TYPES[other.type]?.h || other.h || 1;
+      const ow = other.w || GEAR_TYPES[other.type]?.w || 1;
+      const oh = other.h || GEAR_TYPES[other.type]?.h || 1;
 
       // Kiểm tra giao nhau giữa 2 hình chữ nhật
       const overlaps = !(
@@ -6573,6 +2282,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         movingItem.c = rootC;
         movingItem.w = w;
         movingItem.h = h;
+        movingItem.rotated = !!dragObj.rotated;
       } else {
         // Deploy from shop or stash
         this.run.backpackItems.push({
@@ -6583,6 +2293,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           c: rootC,
           w: w,
           h: h,
+          rotated: !!dragObj.rotated,
           lastShotTime: 0
         });
 
@@ -6615,20 +2326,30 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         } else if (dragObj.source === 'stash') {
           this.run.stashSlots[dragObj.stashIndex] = null;
         }
+        if (this.meta && typeof this.meta.trackDaily === 'function') {
+          this.meta.trackDaily('merges', 1);
+          this.meta.save();
+        }
         sfx.merge();
         const gName2 = typeof t === 'function' ? t('gear.' + targetItem.type + '.name', GEAR_TYPES[targetItem.type]?.name || targetItem.type) : (GEAR_TYPES[targetItem.type]?.name || targetItem.type);
-        const mergeMsg2 = typeof t === 'function' ? t('toast.merged_gear', '✨ Merged ' + gName2 + ' to ★' + targetItem.tier + '!', { name: gName2, tier: targetItem.tier }) : '✨ Hợp nhất ' + gName2 + ' lên ★' + targetItem.tier + '!';
+        const mergeMsg2 = typeof t === 'function' ? t('toast.merged_gear', 'Merged ' + gName2 + ' to ★' + targetItem.tier + '!', { name: gName2, tier: targetItem.tier }) : 'Merged ' + gName2 + ' to ★' + targetItem.tier + '!';
         this.showToast(mergeMsg2);
         this.renderBackpack();
         return;
+      }
+
+      // A2. CROSS-GEAR FUSION FALLBACK
+      if (typeof findFusionRecipe === 'function' && findFusionRecipe(movingItem.type, movingItem.tier || 1, targetItem.type, targetItem.tier || 1)) {
+        const fRes = this.tryExecuteFusion(targetItem, dragObj);
+        if (fRes === true || fRes === 'blocked') return;
       }
 
       // B. SWAP: Chỉ cho phép giữa 2 trang bị ĐÃ Ở TRONG VALI (nghiêm cấm từ shop/stash đè lên)
       if (dragObj.source === 'backpack') {
         const oldR = movingItem.r;
         const oldC = movingItem.c;
-        const targetW = GEAR_TYPES[targetItem.type]?.w || targetItem.w || 1;
-        const targetH = GEAR_TYPES[targetItem.type]?.h || targetItem.h || 1;
+        const targetW = targetItem.w || GEAR_TYPES[targetItem.type]?.w || 1;
+        const targetH = targetItem.h || GEAR_TYPES[targetItem.type]?.h || 1;
 
         // B1: targetItem chuyển về (oldR, oldC) có nằm trong ô đã mở không?
         let targetFitsOld = true;
@@ -6648,8 +2369,8 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
         if (targetFitsOld) {
           for (const other of this.run.backpackItems) {
             if (other.uid === movingItem.uid || other.uid === targetItem.uid) continue;
-            const ow = GEAR_TYPES[other.type]?.w || other.w || 1;
-            const oh = GEAR_TYPES[other.type]?.h || other.h || 1;
+            const ow = other.w || GEAR_TYPES[other.type]?.w || 1;
+            const oh = other.h || GEAR_TYPES[other.type]?.h || 1;
             if (!(oldR + targetH <= other.r || other.r + oh <= oldR || oldC + targetW <= other.c || other.c + ow <= oldC)) {
               targetFitsOld = false;
               break;
@@ -6675,6 +2396,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
           movingItem.c = rootC;
           movingItem.w = w;
           movingItem.h = h;
+          movingItem.rotated = !!dragObj.rotated;
           targetItem.r = oldR;
           targetItem.c = oldC;
           targetItem.w = targetW;
@@ -6743,8 +2465,8 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
   getBackpackItemAt(r, c) {
     return this.run.backpackItems.find(w => {
       const gDef = GEAR_TYPES[w.type];
-      const iw = gDef ? gDef.w : (w.w || 1);
-      const ih = gDef ? gDef.h : (w.h || 1);
+      const iw = w.w || (gDef ? gDef.w : 1);
+      const ih = w.h || (gDef ? gDef.h : 1);
       return r >= w.r && r < w.r + ih && c >= w.c && c < w.c + iw;
     });
   }
@@ -6755,7 +2477,7 @@ document.getElementById('sell-zone-text').textContent = typeof t === 'function' 
 
   clearBackpackHighlights() {
     this.gridCellsLayer.querySelectorAll('.bp-cell').forEach(c => {
-      c.classList.remove('highlight-valid', 'highlight-invalid', 'highlight-merge', 'highlight-land');
+      c.classList.remove('highlight-valid', 'highlight-invalid', 'highlight-merge', 'highlight-fusion', 'highlight-land');
     });
   }
 
@@ -6894,7 +2616,7 @@ weaponsContainer.innerHTML = `<div style="color:#64748b; font-size:11px; text-al
 
         this.run.backpackItems.forEach(item => {
           const gInfo = GEAR_TYPES[item.type];
-          const cfg = ADMIN_GEAR_CONFIG[item.type];
+          const cfg = GEAR_TYPES[item.type] || ADMIN_GEAR_CONFIG[item.type];
           if (!gInfo || !cfg) return;
           const tier = item.tier || 1;
           const lvl = this.run.meta.weaponLevels[item.type] || 1;
@@ -7000,7 +2722,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
         });
 
         // Tổng quan cuối danh sách
-        const totalWeapons = this.run.backpackItems.filter(i => ADMIN_GEAR_CONFIG[i.type]?.category === 'weapon');
+        const totalWeapons = this.run.backpackItems.filter(i => (GEAR_TYPES[i.type] || ADMIN_GEAR_CONFIG[i.type])?.category === 'weapon');
         if (totalWeapons.length > 0) {
           const summaryDiv = document.createElement('div');
           summaryDiv.style.cssText = 'border-top:1px solid #334155;margin-top:6px;padding-top:6px;';
@@ -7120,6 +2842,9 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     }
     if (this.run.currentScore > this.meta.highScore) {
       this.meta.highScore = this.run.currentScore;
+    }
+    if (this.meta && typeof this.meta.trackDaily === 'function') {
+      this.meta.trackDaily('waves', 1);
     }
 
     // Auto-discover / unlock Boss traits when reaching their wave milestone
@@ -7299,6 +3024,52 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     this._pendingVictoryRewards = dropped;
     this._pendingVictoryCash = 150 + waveFactor * 25;
     this._renderVictoryRewardsGrid(dropped);
+    this._renderDamageBreakdown('victory-dps-breakdown');
+  }
+
+  _renderDamageBreakdown(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container || !this.run) return;
+    const rawMap = this.run.damageByGear || {};
+    const entries = Object.keys(rawMap)
+      .map(type => ({ type, dmg: Math.round(rawMap[type] || 0) }))
+      .filter(e => e.dmg > 0)
+      .sort((a, b) => b.dmg - a.dmg)
+      .slice(0, 6);
+
+    if (entries.length === 0) {
+      container.innerHTML = '';
+      container.classList.add('hidden');
+      return;
+    }
+
+    container.classList.remove('hidden');
+    const totalDmg = entries.reduce((s, e) => s + e.dmg, 0) || 1;
+    const titleTxt = typeof t === 'function' ? t('modal.dps_report_title', 'DAMAGE BREAKDOWN') : 'DAMAGE BREAKDOWN';
+    const formatDmg = (n) => n >= 1000000 ? `${(n / 1000000).toFixed(1)}M` : (n >= 1000 ? `${(n / 1000).toFixed(1)}K` : `${n}`);
+
+    let html = `<div class="dps-report-title">${titleTxt}</div><div class="dps-report-list">`;
+    entries.forEach(entry => {
+      const cfg = GEAR_TYPES[entry.type] || { name: entry.type, color: '#f59e0b' };
+      const gName = typeof t === 'function' ? t('gear.' + entry.type + '.name', cfg.name) : cfg.name;
+      const pct = Math.max(1, Math.round((entry.dmg / totalDmg) * 100));
+      html += `
+        <div class="dps-report-row">
+          <div class="dps-row-icon">${getGearSVG(entry.type, 1, false)}</div>
+          <div class="dps-row-info">
+            <div class="dps-row-top">
+              <span class="dps-row-name">${gName}</span>
+              <span class="dps-row-val">${formatDmg(entry.dmg)} (${pct}%)</span>
+            </div>
+            <div class="dps-bar-bg">
+              <div class="dps-bar-fill" style="width:${pct}%;background:${cfg.color || '#f59e0b'};"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    html += '</div>';
+    container.innerHTML = html;
   }
 
   _renderVictoryRewardsGrid(dropped, multiplier = 1) {
@@ -7401,6 +3172,7 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
     this._pendingDefeatRewards = dropped;
     this._pendingDefeatCash = Math.floor((30 + waveFactor * 10) * penaltyRate);
     this._renderDefeatRewardsGrid(dropped);
+    this._renderDamageBreakdown('defeat-dps-breakdown');
 
     const bannerTitle = document.querySelector('.defeat-banner-title');
     if (bannerTitle) {
@@ -7646,6 +3418,32 @@ badges += `<span class="p-chip-dmg" style="color:#ef4444;background:rgba(239,68,
           this.showToast(typeof t === 'function' ? t('toast.mode_normal_set', 'Normal Mode active: Suitcase selling enabled!') : 'Normal Mode active: Suitcase selling enabled!');
         }
       };
+    }
+
+    // Daily Quests & 7-Day Check-In Modal
+    const btnOpenDaily = document.getElementById('btn-open-daily');
+    const btnCloseDaily = document.getElementById('btn-close-daily');
+    if (btnOpenDaily) btnOpenDaily.onclick = () => this.openDailyModal();
+    if (btnCloseDaily) {
+      btnCloseDaily.onclick = () => {
+        document.getElementById('modal-daily-quests')?.classList.add('hidden');
+      };
+    }
+
+    // Keyboard R to rotate dragged or selected suitcase item
+    if (!this._boundRotateKey && typeof window !== 'undefined') {
+      this._boundRotateKey = true;
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'r' || e.key === 'R') {
+          if (this.viewBackpack && this.viewBackpack.classList.contains('active')) {
+            if (this.dragItem) {
+              this.rotateActiveDrag();
+            } else if (this.selectedItem && this.selectedItem.source === 'backpack' && this.selectedItem.item) {
+              this.rotateBackpackItem(this.selectedItem.item);
+            }
+          }
+        }
+      });
     }
 
     // 4 Shift Buttons (⬅️ ⬆️ ⬇️ ➡️ Dời vali tự do - YÊU CẦU 5)
@@ -8573,3 +4371,4 @@ window.addEventListener('DOMContentLoaded', () => {
 
   requestAnimationFrame(loop);
 });
+
